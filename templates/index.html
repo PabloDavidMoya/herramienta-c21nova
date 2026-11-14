@@ -1,0 +1,255 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<title>Herramienta Marketplace — Century 21 Nova</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<header>
+  <div class="header-top">
+    <h1>Herramienta Marketplace — Century 21 Nova</h1>
+    <div class="header-acciones">
+      <form id="form-buscar-ref" class="buscar-ref">
+        <input type="search" id="input-buscar-ref" placeholder="Buscar por Ref./ID...">
+        <button type="submit">Buscar</button>
+      </form>
+      <button type="button" id="btn-tema" title="Cambiar tema claro/oscuro">🌙</button>
+    </div>
+  </div>
+  <nav>
+    <button class="tab-btn activo" data-tab="barrido">Barrido</button>
+    <button class="tab-btn" data-tab="historial">Historial</button>
+    <button class="tab-btn" data-tab="captacion">Captación</button>
+    <button class="tab-btn" data-tab="config">Config</button>
+  </nav>
+</header>
+
+<main>
+  <section id="tab-barrido" class="tab activo">
+    <form id="form-barrido">
+      <fieldset>
+        <legend>Fuente</legend>
+        <label><input type="checkbox" name="fuente" value="century21" checked> Century 21</label>
+        <label><input type="checkbox" name="fuente" value="remax"> RE/MAX</label>
+        <label><input type="checkbox" name="fuente" value="infocasas"> Infocasas</label>
+        <label title="Clasificados con muchos dueños directos. El teléfono no viene: se ve en la ficha (link)."><input type="checkbox" name="fuente" value="clasipar"> Clasipar</label>
+      </fieldset>
+      <fieldset>
+        <legend>Operación</legend>
+        <label><input type="radio" name="operacion" value="alquiler" checked> Alquiler</label>
+        <label><input type="radio" name="operacion" value="venta"> Venta</label>
+      </fieldset>
+      <fieldset>
+        <legend>Zona</legend>
+        {% for clave, info in grupos_zona.items() %}
+        <div class="grupo-zona">
+          <label class="zona-grupo-toggle"><input type="checkbox" class="chk-grupo-zona" data-grupo="{{ clave }}" checked> <strong>{{ info.nombre }}</strong></label>
+          <div class="zonas-del-grupo" data-grupo="{{ clave }}">
+            {% for z in info.zonas %}
+            <label><input type="checkbox" name="zona" value="{{ z.clave }}" data-grupo="{{ clave }}" checked> {{ z.nombre }}</label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Tipo de propiedad</legend>
+        <label><input type="checkbox" id="chk-todos-tipos" checked> <strong>Todos</strong></label>
+        {% for t in tipos_disponibles %}
+        <label><input type="checkbox" name="tipo" value="{{ t }}" checked> {{ t }}</label>
+        {% endfor %}
+      </fieldset>
+      <fieldset>
+        <legend>Rango de precio</legend>
+        <label>Moneda:
+          <select id="moneda-precio">
+            <option value="PYG">Guaraníes (Gs.)</option>
+            <option value="USD">Dólares (USD)</option>
+          </select>
+        </label>
+        <label>Desde <input type="number" id="precio-min" min="0" placeholder="sin mínimo"></label>
+        <label>Hasta <input type="number" id="precio-max" min="0" placeholder="sin máximo"></label>
+      </fieldset>
+      <fieldset>
+        <legend>Dormitorios y baños</legend>
+        <label>Dormitorios desde <input type="number" id="dorm-min" min="0" max="20" placeholder="-"></label>
+        <label>hasta <input type="number" id="dorm-max" min="0" max="20" placeholder="-"></label>
+        <label>Baños desde <input type="number" id="banos-min" min="0" max="20" placeholder="-"></label>
+        <label>hasta <input type="number" id="banos-max" min="0" max="20" placeholder="-"></label>
+        <small>Para un número exacto poné el mismo en "desde" y "hasta". Si filtrás por esto, quedan afuera terrenos, locales y demás que no informan dormitorios/baños.</small>
+      </fieldset>
+      <fieldset>
+        <legend>Cantidad</legend>
+        <input type="number" id="cantidad" value="20" min="1" max="100">
+        <label><input type="checkbox" id="chk-solo-nuevas"> Solo nuevas, nunca vistas (ignora también las que quedaron "nueva" sin acción en barridos anteriores)</label>
+      </fieldset>
+      <button type="submit" id="btn-buscar">Buscar</button>
+    </form>
+
+    <div id="estado-barrido"></div>
+    <div id="errores-barrido"></div>
+
+    <div id="resultado-barrido" style="display:none">
+      <h2>Candidatas</h2>
+      <div class="filtros-resultado">
+        <label>Zona: <select id="fr-zona"><option value="">Todas</option></select></label>
+        <label>Tipo: <select id="fr-tipo"><option value="">Todos</option></select></label>
+        <label>Precio desde <input type="number" id="fr-precio-min" min="0" placeholder="-"></label>
+        <label>hasta <input type="number" id="fr-precio-max" min="0" placeholder="-"></label>
+        <select id="fr-moneda">
+          <option value="PYG">Gs.</option>
+          <option value="USD">USD</option>
+        </select>
+        <button type="button" id="fr-limpiar">Limpiar filtro</button>
+        <span id="fr-contador" class="fr-contador"></span>
+      </div>
+      <div class="acciones-seleccion">
+        <button type="button" id="btn-tildar-visibles">Tildar visibles</button>
+        <button type="button" id="btn-destildar-visibles">Destildar visibles</button>
+        <button type="button" id="btn-tildar-solo-visibles">Tildar SOLO visibles (reemplaza selección)</button>
+      </div>
+      <table id="tabla-candidatas">
+        <thead>
+          <tr>
+            <th><input type="checkbox" id="chk-todas" checked></th>
+            <th data-key="fuente">Fuente</th><th data-key="id_externo">Ref.</th><th data-key="tipo">Tipo</th><th data-key="zona">Zona</th>
+            <th data-key="precio_gs">Precio</th><th data-key="dormitorios">Dorm/Baños</th><th data-key="fotos_count">Fotos</th><th data-key="tel_captador">Tel. captador</th><th>Link</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <fieldset class="vendedor-bar">
+        <legend>Vendedor que firma los anuncios</legend>
+        <label>Nombre / firma <input type="text" id="input-vendedor-firma" placeholder="ej. Juan Pérez – Asesor Inmobiliario, CENTURY 21 Nova"></label>
+        <label>Teléfono / WhatsApp <input type="tel" id="input-vendedor-tel" placeholder="+595 9xx xxx xxx"></label>
+        <button type="button" id="btn-vendedor-default" title="Volver al nombre y teléfono de Config">Usar los de Config</button>
+        <small>Se usan en el texto de cada anuncio de este lote. Vacíos = los de la pestaña Config.</small>
+      </fieldset>
+      <div class="generar-bar">
+        <label>Nombre del lote: <input type="text" id="input-lote"></label>
+        <button id="btn-generar">Generar carpetas para las seleccionadas</button>
+      </div>
+      <div id="resultado-generar"></div>
+    </div>
+  </section>
+
+  <section id="tab-historial" class="tab">
+    <div class="filtros">
+      <label>Estado:
+        <select id="f-estado">
+          <option value="">Todos</option>
+          <option value="nueva">Nueva</option>
+          <option value="generada">Generada</option>
+          <option value="publicada">Publicada</option>
+          <option value="rechazada">Rechazada</option>
+          <option value="descartada">Descartada</option>
+        </select>
+      </label>
+      <label>Fuente:
+        <select id="f-fuente">
+          <option value="">Todas</option>
+          <option value="century21">Century21</option>
+          <option value="remax">RE/MAX</option>
+          <option value="infocasas">Infocasas</option>
+          <option value="clasipar">Clasipar</option>
+        </select>
+      </label>
+      <label>Lote: <input type="text" id="f-lote" placeholder="ej. lote23"></label>
+      <label>Ref./ID: <input type="text" id="f-id" placeholder="ej. 55897"></label>
+      <label>Zona: <input type="text" id="f-zona" list="lista-zonas-historial" placeholder="ej. Luque, Villa Morra"></label>
+      <datalist id="lista-zonas-historial">
+        {% for z in zonas_historial %}<option value="{{ z }}">{% endfor %}
+      </datalist>
+      <label>Dorm. <input type="number" id="f-dorm-min" class="input-corto" min="0" placeholder="desde"> a <input type="number" id="f-dorm-max" class="input-corto" min="0" placeholder="hasta"></label>
+      <label>Baños <input type="number" id="f-banos-min" class="input-corto" min="0" placeholder="desde"> a <input type="number" id="f-banos-max" class="input-corto" min="0" placeholder="hasta"></label>
+      <button id="btn-filtrar-historial">Filtrar</button>
+    </div>
+    <table id="tabla-historial">
+      <thead>
+        <tr><th data-key="fuente">Fuente</th><th data-key="id_externo">Ref.</th><th data-key="tipo">Tipo</th><th data-key="zona">Zona</th><th data-key="precio_gs">Precio Gs.</th><th data-key="dormitorios">Dorm/Baños</th><th data-key="lote">Lote</th><th data-key="estado">Estado</th><th data-key="actualizado">Actualizado</th><th data-key="captador_nombre">Captador</th><th>Publicación</th><th>Acciones</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section id="tab-captacion" class="tab">
+    <form id="form-captacion">
+      <fieldset>
+        <legend>Qué buscar en Google Maps</legend>
+        <label>Rubro <input type="text" id="cap-rubro" list="lista-rubros" value="inmobiliaria" required></label>
+        <datalist id="lista-rubros">
+          {% for r in rubros_captacion %}<option value="{{ r }}">{% endfor %}
+        </datalist>
+        <label>Resultados por zona
+          <select id="cap-por-zona">
+            <option value="20" selected>20 (1 consulta)</option>
+            <option value="40">40 (2 consultas)</option>
+            <option value="60">60 (3 consultas)</option>
+          </select>
+        </label>
+      </fieldset>
+      <fieldset>
+        <legend>Zonas</legend>
+        {% for clave, info in grupos_zona.items() %}
+        <div class="grupo-zona">
+          <strong>{{ info.nombre }}</strong>
+          <div class="zonas-del-grupo">
+            {% for z in info.zonas %}
+            <label><input type="checkbox" name="cap-zona" value="{{ z.clave }}" {% if clave == 'asuncion' %}checked{% endif %}> {{ z.nombre }}</label>
+            {% endfor %}
+          </div>
+        </div>
+        {% endfor %}
+        <small>Cada zona es una consulta aparte a Google Maps (se factura por consulta, con cupo gratis mensual).</small>
+      </fieldset>
+      <button type="submit" id="btn-captacion">Buscar en Google Maps</button>
+    </form>
+    <div id="estado-captacion"></div>
+
+    <div class="filtros">
+      <label>Estado:
+        <select id="cap-f-estado">
+          <option value="">Todos</option>
+          <option value="pendiente">Pendiente</option>
+          <option value="contactado">Contactado</option>
+          <option value="interesado">Interesado</option>
+          <option value="descartado">Descartado</option>
+        </select>
+      </label>
+      <label>Rubro: <input type="text" id="cap-f-rubro" placeholder="ej. constructora"></label>
+      <label>Zona: <input type="text" id="cap-f-zona" placeholder="ej. Luque"></label>
+      <button type="button" id="btn-cap-filtrar">Ver listado guardado</button>
+      <button type="button" id="btn-cap-csv">Descargar CSV (Excel)</button>
+      <span id="cap-contador" class="fr-contador"></span>
+    </div>
+    <table id="tabla-captacion">
+      <thead>
+        <tr><th data-key="nombre">Nombre</th><th data-key="rubro">Rubro</th><th data-key="zona">Zona</th><th data-key="direccion">Dirección</th><th data-key="telefono">Teléfono</th><th>Web</th><th data-key="rating">Rating</th><th>Maps</th><th data-key="estado">Estado</th><th>Nota</th><th>Acciones</th></tr>
+      </thead>
+      <tbody></tbody>
+    </table>
+  </section>
+
+  <section id="tab-config" class="tab">
+    <form id="form-config">
+      <label>WhatsApp <input type="text" name="wa"></label>
+      <label>Firma <input type="text" name="firma"></label>
+      <label>Tipo de cambio (USD→Gs.) <input type="number" name="cambio"></label>
+      <label>Mínimo de fotos <input type="number" name="min_fotos"></label>
+      <label>Máximo de fotos a bajar (0 = todas) <input type="number" name="max_fotos"></label>
+      <label>Tope de dígitos Gs. (Marketplace) <input type="number" name="tope_digitos_gs"></label>
+      <label>Regla "precio más alto" — multiplicador mínimo <input type="number" step="0.01" name="rango_min_mult"></label>
+      <label>Regla "precio más alto" — multiplicador máximo <input type="number" step="0.01" name="rango_max_mult"></label>
+      <label>API key de Google Maps (Places API New) <input type="password" name="google_maps_key" autocomplete="off" placeholder="AIza..."></label>
+      <label>Mensaje de WhatsApp para captación ({nombre} y {zona} se reemplazan solos)
+        <textarea name="msg_captacion" rows="3"></textarea></label>
+      <button type="submit">Guardar</button>
+    </form>
+    <div id="estado-config"></div>
+  </section>
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

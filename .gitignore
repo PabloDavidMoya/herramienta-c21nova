@@ -1,0 +1,12 @@
+# Datos privados: base con historial, captadores y API key de Google Maps
+data/
+*.db
+# Fotos y temporales de subida
+_subida/
+fotos/
+# Python / logs
+__pycache__/
+*.pyc
+*.log
+.env
+.claude/
