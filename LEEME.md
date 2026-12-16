@@ -14,7 +14,33 @@ python app.py
 ```
 
 Abrir `http://127.0.0.1:5000` en el navegador. Solo funciona en esta PC (no hace falta internet
-ni exponer nada a la red).
+ni exponer nada a la red). También hay `iniciar.bat` que hace lo mismo y abre el navegador solo.
+
+## Instalar en otra PC
+
+1. Instalar [Python](https://www.python.org/downloads/) marcando **"Add Python to PATH"**,
+   y [Git](https://git-scm.com/download/win). Una sola vez.
+2. En PowerShell:
+
+   ```
+   cd C:\Users\alcan\Desktop\nova\century21nova
+   git clone https://github.com/PabloDavidMoya/herramienta-c21nova.git herramienta_web
+   cd herramienta_web
+   pip install -r requirements.txt
+   ```
+
+3. Probar con `iniciar.bat` (o `python app.py`). Sin `data\herramienta.db` arranca con la base
+   vacía (se crea sola desde `schema.sql`).
+4. **Historial y config**: la base (`data\herramienta.db`) y la API key de Google Maps NO se
+   suben al repo (están en `.gitignore` por privacidad). Para llevarlas, copiá por USB/Drive
+   la carpeta `data\` completa a la misma ruta en la otra PC.
+
+## Icono en el escritorio
+
+Doble clic a `crear_acceso_directo.bat`: crea "C21 Nova" en el escritorio con el icono
+(`herramienta.ico`) y abre la app directamente. Si se cambia la carpeta de lugar, borrar el
+acceso y volver a crearlo. El icono se puede regenerar/editando el script (colores, casa,
+destellos) con PIL.
 
 ## Flujo de uso
 
