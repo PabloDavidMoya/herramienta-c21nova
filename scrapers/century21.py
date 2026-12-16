@@ -8,6 +8,7 @@ import urllib.request
 from comun.precios import convertir_a_gs, aplicar_precio_mayor
 from comun.tipos import es_residencial
 from comun.zonas import zona_label
+from comun.verificacion import c21_vivo, motivo_por_titulo
 
 TIPOS = {
     "casa": "Casa",
@@ -149,7 +150,10 @@ def buscar(operacion: str, zona_ok, cfg: dict, excluir_fn, limite=None, filtro_f
         tipo_label = TIPOS.get(p.get("subTipoPropiedad"))
         if es_residencial(tipo_label) and (p.get("recamaras") in (None, "") or p.get("banios") in (None, "")):
             continue
-        desc_key = re.sub(r"\s+", " ", (p.get("descripcion") or "")).strip().lower()[:60]
+        # Misma descripción + mismo precio/dormitorios/baños/m2 = aviso repetido. Solo con la
+        # descripción (60 caracteres) se descartaban unidades distintas del mismo edificio.
+        desc_key = (re.sub(r"\s+", " ", (p.get("descripcion") or "")).strip().lower()[:200],
+                    p.get("precio"), p.get("recamaras"), p.get("banios"), p.get("m2C") or p.get("m2T"))
         if desc_key in vistos_desc:
             omitidos.append((p["id"], "repetida"))
             continue
@@ -159,6 +163,17 @@ def buscar(operacion: str, zona_ok, cfg: dict, excluir_fn, limite=None, filtro_f
             omitidos.append((p["id"], "precio > 9 dígitos"))
             continue
         if filtro_fn and not filtro_fn(item):
+            continue
+        # Solo ACTIVAS (15/11/2026): el buscador marca todo 'enPromocion' aunque la ficha
+        # diga "AVISO TERMINADO" -- se abre la ficha de cada candidata para confirmarlo.
+        motivo = motivo_por_titulo(p.get("encabezado"), operacion)
+        if not motivo:
+            try:
+                motivo, ent = c21_vivo(p["id"])
+            except Exception as e:
+                motivo = f"no se pudo verificar la ficha ({e})"
+        if motivo:
+            omitidos.append((p["id"], motivo))
             continue
         resultados.append(item)
         if limite and len(resultados) >= limite:

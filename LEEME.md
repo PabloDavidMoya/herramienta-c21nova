@@ -20,13 +20,18 @@ ni exponer nada a la red).
 
 1. **Tab Barrido**: elegí fuente (Century21/RE-MAX/Infocasas/Clasipar), operación (alquiler/venta), zona,
    dormitorios/baños (desde-hasta; mismo número en ambos = exacto) y cantidad → "Buscar".
+   En "Barrios de Asunción (capital)" se pueden tildar barrios sueltos (Villa Morra, Recoleta...):
+   al tildar uno se destilda "Asunción" entera y el barrido trae solo esos barrios. Los barrios
+   se cargan en `comun\zonas.py` → `BARRIOS` (las demás zonas ya tienen su lista vacía lista
+   para llenar; apenas tengan barrios aparecen solos en el formulario y en Historial).
    Aparece una vista previa de candidatas (nada se descarga todavía).
 2. Destildá las que no quieras, poné un nombre de lote (ya viene sugerido) y clic en
    "Generar carpetas para las seleccionadas". Ahí sí se bajan las fotos y se escribe `texto.txt`
    en `fotos\<lote>\<ID>\`, igual que hacían los scripts viejos.
 3. Subís manualmente esas carpetas a Marketplace (Facebook no deja publicar por script).
-4. **Tab Historial**: se puede filtrar por zona (ignora acentos/mayúsculas: "asuncion" trae
-   todos los barrios de Asunción) y por dormitorios/baños. Marcá cada propiedad como Publicada / Rechazada / Descartada a medida que
+4. **Tab Historial**: se puede filtrar por zona con el desplegable: grupo entero (Todo Gran
+   Asunción), una ciudad, Asunción entera o un barrio de Asunción (reconoce variantes como
+   "Mcal. López", "Villa Morra, Asunción" o solo "Recoleta") y por dormitorios/baños. Marcá cada propiedad como Publicada / Rechazada / Descartada a medida que
    la subís o Facebook la rechaza. Las que ya tienen un estado así **no vuelven a aparecer** en
    futuros barridos — reemplaza el truco viejo de mirar qué carpetas ya existen.
 5. **Tab Captación**: busca en Google Maps negocios de un rubro (inmobiliaria, constructora,
@@ -34,7 +39,18 @@ ni exponer nada a la red).
    con el mensaje de captación si es celular; los fijos llevan ☎), web, rating y link a Maps.
    Se guardan en la base y no se duplican entre búsquedas; marcá Contactado / Interesado /
    Descartado y anotá lo que quieras. "Descargar CSV" lo abre en Excel con los filtros aplicados.
-6. **Tab Config**: WhatsApp, firma, tipo de cambio, API key de Google Maps, mensaje de captación
+6. **Tab Seguimiento**: cada consulta de un cliente es un *caso* (cliente + propiedad + captador)
+   que avanza por etapas: Nuevo → Pidiendo WhatsApp → Consultar captador → Esperando captador →
+   Ficha enviada → Visita agendada → Cerrado/Descartado. Arriba, "Para hacer ahora" lista lo que se
+   está enfriando (captador sin responder 4 h, cliente sin WhatsApp 24 h, alguien que respondió y
+   falta contestarle, visita de mañana...). Al abrir un caso: datos editables (poner la Ref. completa
+   solo captador y descripción desde la base), mensajes listos para mandar (se pueden editar; abren
+   WhatsApp con el texto o lo copian para pegar en Messenger, y quedan anotados en el caso), y la
+   conversación completa, donde se pega lo que respondieron el cliente o el captador.
+   WhatsApp NO está conectado: los mensajes salen desde tu WhatsApp con links wa.me. El agente
+   lead-sweep anota en los casos vía la API (`/api/casos...`). "Importar leads.csv" trae los leads
+   viejos de `base\leads.csv` (no duplica si se aprieta dos veces).
+7. **Tab Config**: WhatsApp, firma, tipo de cambio, API key de Google Maps, mensaje de captación
    y demás parámetros, editables sin tocar código.
 
 ## Qué NO hace

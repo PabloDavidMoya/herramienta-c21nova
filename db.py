@@ -12,6 +12,14 @@ DEFAULTS = {
     "rango_min_mult": "1.05",
     "rango_max_mult": "3.0",
     "google_maps_key": "",
+    # Fase 0 (15/11/2026): consulta de disponibilidad a captadores ANTES de publicar.
+    "tope_captadores_dia": "15",
+    "ultima_reverificacion": "",  # la escribe comun.reverificar (corre sola cada 24 h)  # cuidar el WhatsApp personal: no escribir a demasiados números nuevos por día
+    "msg_consulta_captador": (
+        "Hola {nombre}, ¿qué tal? Soy Pablo David, asesor de CENTURY 21 Nova. Quiero promocionar "
+        "estas propiedades tuyas en mis canales y antes de publicarlas quería confirmar con vos "
+        "si siguen disponibles:\n{lista}\n¿Me confirmás cuáles siguen? ¡Muchas gracias!"
+    ),
     "msg_captacion": (
         "Hola, ¿qué tal {nombre}? Soy Pablo David, asesor de CENTURY 21 Nova. Trabajo la zona de "
         "{zona} y me gustaría que podamos compartir cartera y trabajar en conjunto. "
@@ -22,7 +30,7 @@ DEFAULTS = {
 
 def get_db():
     os.makedirs(os.path.dirname(DB_PATH), exist_ok=True)
-    con = sqlite3.connect(DB_PATH)
+    con = sqlite3.connect(DB_PATH, timeout=30)
     con.row_factory = sqlite3.Row
     return con
 
@@ -46,10 +54,21 @@ def migrar():
     (ej. captador_nombre/tel_captador, agregadas el 26/10 -- ver CONTEXTO.md)."""
     con = get_db()
     cols = {r["name"] for r in con.execute("PRAGMA table_info(propiedades)")}
-    nuevas = {"captador_nombre": "TEXT", "tel_captador": "TEXT"}
+    nuevas = {"captador_nombre": "TEXT", "tel_captador": "TEXT",
+              # Fase 0 (15/11/2026): consulta previa al captador
+              "consulta_fecha": "TEXT", "confirmada_fecha": "TEXT", "respuesta_captador": "TEXT"}
     for col, tipo in nuevas.items():
         if col not in cols:
             con.execute(f"ALTER TABLE propiedades ADD COLUMN {col} {tipo}")
+    # Casos: qué busca el cliente (Fase 0, 15/11/2026).
+    cols_casos = {r["name"] for r in con.execute("PRAGMA table_info(casos)")}
+    if cols_casos:
+        for col, tipo in {"busca_operacion": "TEXT", "busca_tipo": "TEXT", "busca_zonas": "TEXT",
+                          "busca_precio_min": "INTEGER", "busca_precio_max": "INTEGER",
+                          "busca_dorm_min": "INTEGER", "busca_uso": "TEXT",
+                          "opciones_ofrecidas": "TEXT"}.items():
+            if col not in cols_casos:
+                con.execute(f"ALTER TABLE casos ADD COLUMN {col} {tipo}")
     # Tablas nuevas (ej. contactos de captación, 12/11/2026) y claves de config nuevas: el
     # schema usa CREATE TABLE IF NOT EXISTS, así que re-ejecutarlo es seguro.
     with open(SCHEMA_PATH, encoding="utf-8") as f:

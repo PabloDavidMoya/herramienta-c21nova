@@ -4,6 +4,13 @@ data/
 # Fotos y temporales de subida
 _subida/
 fotos/
+# Backups locales
+*.bak_*
+*.bak
+_respaldo_*/
+app.py.bak_*
+db.py.bak_*
+schema.sql.bak_*
 # Python / logs
 __pycache__/
 *.pyc

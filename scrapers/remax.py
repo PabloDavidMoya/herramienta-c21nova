@@ -28,6 +28,15 @@ TIPOS = {
     15: "Cochera / Estacionamiento",
 }
 TRANSACTION_TYPE = {"alquiler": 260, "venta": 261}  # confirmado 17/10/2026 probando el endpoint en vivo
+# Códigos de ListingStatusUID sacados del propio JS de remax.com.py (15/11/2026):
+# 160 activa, 161 cancelada, 162 vencida, 164 con opción, 165 parcialmente alquilada,
+# 166 prospecto, 167 alquilada, 168 reservada (sale agreed), 169 vendida,
+# 170/171 vendida por otro/dueño, 1616 propuesta, 4812 borrador.
+ESTADO_ACTIVA = 160
+ESTADOS_RE_MAX = {160: "activa", 161: "cancelada", 162: "vencida", 164: "con opción",
+                  165: "parcialmente alquilada", 166: "prospecto", 167: "alquilada",
+                  168: "reservada", 169: "vendida", 170: "vendida por otro agente",
+                  171: "vendida por el dueño", 1616: "propuesta", 4812: "borrador"}
 POR_PAGINA = 200
 MAX_PAGINAS = 25
 
@@ -93,6 +102,43 @@ def _buscar_agentes(agent_ids) -> dict:
     return agentes
 
 
+def motivo_inactiva(c: dict):
+    """None si la ficha está ACTIVA de verdad; si no, el motivo legible. Antes solo se miraba
+    SoldDate y se colaban canceladas/vencidas/reservadas/en pausa (15/11/2026: 44 de 58 fichas
+    RE/MAX del lote39 no estaban activas -- ej. 143013003-335, alquilada hace más de un año,
+    figuraba como cancelada 161 con SoldDate=0)."""
+    st = c.get("ListingStatusUID")
+    if st != ESTADO_ACTIVA:
+        return f"estado RE/MAX: {ESTADOS_RE_MAX.get(st, st)}"
+    if c.get("OnHoldListing"):
+        return "en pausa (OnHold)"
+    if c.get("IsViewable") is False:
+        return "no visible en remax.com.py"
+    sold_date = c.get("SoldDate")
+    if sold_date and sold_date <= time.time():
+        return "tiene fecha de cierre (alquilada/vendida)"
+    exp = c.get("ExpiryDate")
+    if exp and exp < time.time():
+        return "contrato de captación vencido sin renovar"
+    return None
+
+
+def verificar_en_vivo(mls_ids):
+    """Consulta RE/MAX ahora mismo por cada MLSID. Devuelve {mls_id: content|None}
+    (None = ya no aparece en el índice)."""
+    ids = list(dict.fromkeys(i for i in mls_ids if i))
+    out = {i: None for i in ids}
+    for k in range(0, len(ids), 40):
+        chunk = ids[k:k + 40]
+        filtro = " or ".join(f"content/MLSID eq '{i}'" for i in chunk)
+        data = _post({"filter": filtro, "top": len(chunk) * 2, "skip": 0})
+        for item in data.get("value") or []:
+            c = item.get("content", item)
+            if c.get("MLSID") in out:
+                out[c["MLSID"]] = c
+    return out
+
+
 def _normalizar(item: dict, operacion: str, cambio: float, rango_min_mult: float, rango_max_mult: float, agentes: dict | None = None):
     c = item.get("content", item)
     tipo_uid = c.get("PropertyTypeUID")
@@ -100,12 +146,9 @@ def _normalizar(item: dict, operacion: str, cambio: float, rango_min_mult: float
         return None
     if c.get("HidePricePublic"):
         return None
-    # El buscador público de RE/MAX sigue devolviendo propiedades ya alquiladas/vendidas por
-    # meses (confirmado 03/11/2026: 23 de 38 propiedades que ya habíamos publicado tenían
-    # SoldDate pasado -- entre ellas las 2 de lote21). SoldDate pasado = ya se cerró, no es
-    # candidata aunque el endpoint de búsqueda la siga listando.
-    sold_date = c.get("SoldDate")
-    if sold_date and sold_date <= time.time():
+    # Solo fichas ACTIVAS (ver motivo_inactiva): el buscador devuelve también canceladas,
+    # vencidas, reservadas y alquiladas/vendidas.
+    if motivo_inactiva(c):
         return None
     desc = re.sub(r"<[^>]+>", " ", (c.get("ListingDescriptions") or [{}])[0].get("Description", "") if isinstance(c.get("ListingDescriptions"), list) else (c.get("ListingDescriptions") or ""))
     precio_original = c.get("ListingPrice")
@@ -196,7 +239,8 @@ def buscar(operacion: str, zona_ok, cfg: dict, excluir_fn, limite=None, filtro_f
 def _iterar_paginas(tt):
     for pagina in range(MAX_PAGINAS):
         body = {
-            "filter": f"content/MacroRegionId eq 114 and content/TransactionTypeUID eq {tt}",
+            "filter": (f"content/MacroRegionId eq 114 and content/TransactionTypeUID eq {tt}"
+                       f" and content/ListingStatusUID eq {ESTADO_ACTIVA} and content/OnHoldListing eq false"),
             "top": POR_PAGINA,
             "skip": pagina * POR_PAGINA,
         }

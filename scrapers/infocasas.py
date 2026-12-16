@@ -9,6 +9,7 @@ import urllib.request
 
 from comun.precios import convertir_a_gs, aplicar_precio_mayor
 from comun.tipos import es_residencial
+from comun.verificacion import infocasas_motivo_flags, motivo_por_titulo
 
 BASE = "https://www.infocasas.com.py"
 TIPOS_SLUG = {
@@ -18,7 +19,7 @@ TIPOS_SLUG = {
     "locales-comerciales": "Local comercial",
     "oficinas": "Oficina",
 }
-ZONAS_SLUG = ["asuncion", "central"]  # 'central' = Depto. Central entero, se filtra con zona_ok
+ZONAS_SLUG = ["asuncion", "central", "cordillera"]  # 'central'/'cordillera' = depto. entero, se filtra con zona_ok
 MAX_PAGINAS = 60
 _NEXT_DATA_RE = re.compile(r'<script id="__NEXT_DATA__"[^>]*>(.*?)</script>', re.S)
 
@@ -122,6 +123,11 @@ def buscar(operacion: str, zona_ok, cfg: dict, excluir_fn, limite=None, filtro_f
             if not zona_ok(estado_raw, municipio_raw):
                 continue
             if excluir_fn("infocasas", str(pid)):
+                continue
+            # Solo ACTIVAS (15/11/2026): ni vendidas/alquiladas, pausadas, borradas ni reservadas.
+            motivo = infocasas_motivo_flags(p) or motivo_por_titulo(p.get("title"), operacion)
+            if motivo:
+                omitidos.append((pid, motivo))
                 continue
 
             nf = p.get("image_count") or len(p.get("images") or [])

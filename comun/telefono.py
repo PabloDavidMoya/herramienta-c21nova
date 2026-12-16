@@ -16,6 +16,8 @@ def normalizar_wa(numero):
     digitos = re.sub(r"\D", "", str(numero))
     if not digitos:
         return None
+    if str(numero).strip().startswith("+") and not digitos.startswith("595"):
+        return digitos  # número extranjero ya con código de país (ej. +55 Brasil)
     if digitos.startswith("0"):
         digitos = "595" + digitos[1:]
     elif not digitos.startswith("595"):

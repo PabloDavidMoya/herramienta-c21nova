@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS propiedades (
   link TEXT,
   captador_nombre TEXT,
   tel_captador TEXT,
-  estado TEXT NOT NULL DEFAULT 'nueva',  -- nueva | generada | publicada | rechazada | descartada
+  estado TEXT NOT NULL DEFAULT 'nueva',  -- nueva | consultando | confirmada | generada | publicada | rechazada | descartada
   lote TEXT,
   carpeta TEXT,
   datos_json TEXT,
@@ -57,4 +57,75 @@ CREATE TABLE IF NOT EXISTS contactos (
   nota TEXT,
   primer_visto TEXT NOT NULL,
   actualizado TEXT NOT NULL
+);
+
+-- Seguimiento de clientes (15/11/2026): cada consulta es un "caso" que junta cliente +
+-- propiedad + captador y avanza por etapas. `eventos` es la línea de tiempo del caso
+-- (mensajes del cliente/captador pegados o anotados, notas, cambios de etapa).
+CREATE TABLE IF NOT EXISTS casos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  cliente_nombre TEXT NOT NULL,
+  cliente_wa TEXT,
+  canal TEXT NOT NULL DEFAULT 'messenger',   -- messenger | whatsapp | otro
+  ref TEXT,                                  -- ID de la propiedad (C21 55535, RE/MAX 143063-214...)
+  propiedad TEXT,                            -- descripción corta
+  captador_nombre TEXT,
+  captador_wa TEXT,
+  etapa TEXT NOT NULL DEFAULT 'nuevo',
+  visita_en TEXT,                            -- fecha/hora de la visita (ISO local, sin zona)
+  nota TEXT,
+  origen TEXT,                               -- 'manual' | 'leads.csv' | 'amy' | 'lead-sweep'
+  creado TEXT NOT NULL,
+  actualizado TEXT NOT NULL,                 -- último movimiento (para las alertas)
+  etapa_desde TEXT NOT NULL,                 -- cuándo entró a la etapa actual
+  -- Qué busca el cliente (Fase 0, 15/11/2026): con esto se le ofrecen opciones aunque su
+  -- propiedad ya no esté disponible.
+  busca_operacion TEXT,                      -- alquiler | venta
+  busca_tipo TEXT,                           -- Casa, Apartamento o piso... (vacío = cualquiera)
+  busca_zonas TEXT,                          -- barrios/ciudades separados por coma
+  busca_precio_min INTEGER,                  -- Gs.
+  busca_precio_max INTEGER,                  -- Gs.
+  busca_dorm_min INTEGER,
+  busca_uso TEXT,                            -- vivir | invertir
+  opciones_ofrecidas TEXT                    -- refs ya ofrecidas, separadas por coma
+);
+CREATE INDEX IF NOT EXISTS idx_casos_etapa ON casos(etapa);
+
+CREATE TABLE IF NOT EXISTS eventos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  caso_id INTEGER NOT NULL REFERENCES casos(id) ON DELETE CASCADE,
+  fecha TEXT NOT NULL,
+  quien TEXT NOT NULL,     -- cliente | captador | pablo | amy | sistema
+  tipo TEXT NOT NULL,      -- mensaje | nota | etapa
+  texto TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_eventos_caso ON eventos(caso_id);
+
+-- Busqueda de empleos (27/11/2026): seccion aparte de la de propiedades.
+CREATE TABLE IF NOT EXISTS empleos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  fuente TEXT NOT NULL,
+  id_externo TEXT NOT NULL,
+  titulo TEXT NOT NULL,
+  empresa TEXT,
+  ubicacion TEXT,
+  remoto INTEGER NOT NULL DEFAULT 0,
+  categoria TEXT,
+  tipo TEXT,
+  salario TEXT,
+  url TEXT,
+  descripcion TEXT,
+  fecha_pub TEXT,
+  estado TEXT NOT NULL DEFAULT 'nuevo',  -- nuevo | interesa | postulado | entrevista | oferta | descartado
+  nota TEXT,
+  primer_visto TEXT NOT NULL,
+  actualizado TEXT NOT NULL,
+  UNIQUE(fuente, id_externo)
+);
+CREATE INDEX IF NOT EXISTS idx_emp_estado ON empleos(estado);
+
+-- Seccion Ingresos con IA (27/11/2026): perfil + respuestas por paso (clave/valor).
+CREATE TABLE IF NOT EXISTS ingresos_kv (
+  clave TEXT PRIMARY KEY,
+  valor TEXT NOT NULL DEFAULT ''
 );

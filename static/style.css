@@ -1,164 +1,445 @@
+/* ============================================================
+   HERRAMIENTA MARKETPLACE — Century 21 Nova
+   Sistema visual tomado de la web de NutriSlim:
+   crema hueso + verde carbón + oliva, tres tipografías
+   (Fraunces para títulos, Inter para leer, Space Mono para datos).
+   "claro" = paleta Bosque · "oscuro" = paleta Noche (champán)
+   ============================================================ */
+
 :root,
-:root[data-theme="oscuro"] {
-  --bg: #0f1115;
-  --panel: #171a21;
-  --borde: #2a2e38;
-  --texto: #e7e9ee;
-  --texto-tenue: #9aa1ad;
-  --acento: #3b82f6;
-  --exito: #22c55e;
-  --alerta: #f59e0b;
-  --error: #ef4444;
+:root[data-theme="claro"] {
+  --bg:        #f3f1ec;   /* crema hueso */
+  --panel:     #faf9f6;   /* tarjeta un punto más clara */
+  --hundido:   #e9e6de;   /* inputs y zonas hundidas */
+  --tinta:     #1a2418;   /* verde carbón */
+  --overlay:   #121a11;   /* cabecera invertida */
+  --acento:    #6f8039;   /* oliva */
+  --vivo:      #a9c04f;   /* lima, sobre oscuro */
+  --arena:     #c7bfae;
+  --sobre-acento: #f3f1ec;
+
+  --ink-rgb:   26,36,24;
+  --paper-rgb: 243,241,236;
+  --accent-rgb:111,128,57;
+
+  --exito:  #4f7a2c;
+  --alerta: #a8741a;
+  --error:  #a8432f;
 }
 
-:root[data-theme="claro"] {
-  --bg: #f4f5f7;
-  --panel: #ffffff;
-  --borde: #d7dae0;
-  --texto: #1b1e24;
-  --texto-tenue: #5b6372;
-  --acento: #2563eb;
-  --exito: #16a34a;
-  --alerta: #d97706;
-  --error: #dc2626;
+:root[data-theme="oscuro"] {
+  --bg:        #171a1f;   /* grafito */
+  --panel:     #1d2127;
+  --hundido:   #22262c;
+  --tinta:     #eceae5;
+  --overlay:   #0e1014;
+  --acento:    #c5a059;   /* champán */
+  --vivo:      #c5a059;
+  --arena:     #c5a059;
+  --sobre-acento: #0e1014;
+
+  --ink-rgb:   236,234,229;
+  --paper-rgb: 236,234,229;
+  --accent-rgb:197,160,89;
+
+  --exito:  #9fbf6a;
+  --alerta: #d9a84e;
+  --error:  #e08a74;
+}
+
+:root {
+  --t60: rgba(var(--ink-rgb), .62);
+  --t40: rgba(var(--ink-rgb), .42);
+  --t20: rgba(var(--ink-rgb), .18);
+  --t10: rgba(var(--ink-rgb), .09);
+  --t05: rgba(var(--ink-rgb), .045);
+
+  --font-display: "Fraunces", Garamond, "Times New Roman", serif;
+  --font-body:    "Inter", "Segoe UI", Helvetica, Arial, sans-serif;
+  --font-mono:    "Space Mono", "Cascadia Mono", Consolas, monospace;
+
+  --expoOut: cubic-bezier(.16, 1, .3, 1);
+  --radio: 14px;
+  --sombra: 0 40px 70px -48px rgba(var(--ink-rgb), .45), 0 8px 22px -16px rgba(var(--ink-rgb), .16);
+  --canto: inset 0 0 0 1px var(--t10);
+
+  /* compatibilidad con nombres que usa app.js / reglas viejas */
+  --texto: var(--tinta);
+  --texto-tenue: var(--t60);
+  --borde: var(--t10);
 }
 
 * { box-sizing: border-box; }
 
+html { -webkit-text-size-adjust: 100%; }
+
 body {
   margin: 0;
   background: var(--bg);
-  color: var(--texto);
-  font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+  color: var(--tinta);
+  font-family: var(--font-body);
   font-size: 14px;
+  font-weight: 400;
+  line-height: 1.55;
+  -webkit-font-smoothing: antialiased;
+  transition: background .5s var(--expoOut), color .5s var(--expoOut);
 }
 
+/* grano finísimo, como en NutriSlim */
+body::after {
+  content: ""; position: fixed; inset: 0; z-index: 200; pointer-events: none; opacity: .045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-size: 180px 180px;
+}
+
+a { color: var(--acento); text-decoration: none; border-bottom: 1px solid rgba(var(--accent-rgb), .35); transition: border-color .3s, color .3s; }
+a:hover { border-bottom-color: var(--acento); }
+
+::selection { background: rgba(var(--accent-rgb), .28); }
+
+/* ============================================================
+   CABECERA — bloque invertido verde carbón, como las secciones
+   oscuras de NutriSlim
+   ============================================================ */
 header {
-  padding: 16px 20px;
-  border-bottom: 1px solid var(--borde);
-  background: var(--panel);
+  position: sticky; top: 0; z-index: 50;
+  background: var(--overlay);
+  color: #f3f1ec;
+  padding: 18px clamp(16px, 4vw, 48px) 14px;
+  box-shadow: 0 18px 40px -30px rgba(0, 0, 0, .6);
 }
-.header-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-header h1 { margin: 0 0 10px; font-size: 18px; }
+.header-top { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; max-width: 1280px; margin: 0 auto; }
 
-.header-acciones { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.marca { display: flex; flex-direction: column; gap: 2px; }
+.marca__eyebrow {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: .28em; text-transform: uppercase;
+  color: rgba(243, 241, 236, .45);
+}
+header h1 {
+  margin: 0; font-family: var(--font-display); font-weight: 300;
+  font-size: clamp(22px, 2.4vw, 30px); letter-spacing: -.015em; line-height: 1.1;
+}
+header h1 em { font-style: italic; color: var(--vivo); }
 
-.buscar-ref { display: flex; gap: 6px; }
+.header-acciones { display: flex; align-items: center; gap: 10px; }
+
+.buscar-ref {
+  display: flex; align-items: center; gap: 4px; padding: 4px;
+  background: rgba(243, 241, 236, .08); border-radius: 100px;
+  box-shadow: inset 0 0 0 1px rgba(243, 241, 236, .12);
+}
 .buscar-ref input[type="search"] {
-  background: var(--bg);
-  border: 1px solid var(--borde);
-  color: var(--texto);
-  border-radius: 4px;
-  padding: 5px 8px;
-  width: 180px;
+  background: transparent; border: 0; color: #f3f1ec; outline: none;
+  padding: 7px 12px; width: 200px; font: inherit; font-family: var(--font-mono); font-size: 12px;
 }
+.buscar-ref input[type="search"]::placeholder { color: rgba(243, 241, 236, .4); }
+.buscar-ref button { padding: 7px 16px; font-size: 12.5px; background: #f3f1ec; color: #121a11; border-color: #f3f1ec; }
+.buscar-ref button:hover { background: var(--vivo); border-color: var(--vivo); color: #121a11; }
 
 #btn-tema {
-  background: transparent;
-  border: 1px solid var(--borde);
-  border-radius: 6px;
-  padding: 6px 10px;
-  cursor: pointer;
-  font-size: 15px;
-  line-height: 1;
+  width: 38px; height: 38px; padding: 0; display: grid; place-items: center;
+  background: transparent; border: 1px solid rgba(243, 241, 236, .18); border-radius: 50%;
+  font-size: 15px; line-height: 1; color: #f3f1ec;
 }
-#btn-tema:hover { opacity: 0.8; }
+#btn-tema:hover { background: rgba(243, 241, 236, .1); border-color: rgba(243, 241, 236, .35); }
 
-nav { display: flex; gap: 8px; }
+/* pestañas tipo "dock" de NutriSlim */
+nav {
+  display: inline-flex; gap: 2px; padding: 5px; margin-top: 14px;
+  background: rgba(243, 241, 236, .06); border-radius: 12px;
+  box-shadow: inset 0 0 0 1px rgba(243, 241, 236, .08);
+}
+.header-nav { max-width: 1280px; margin: 0 auto; }
 .tab-btn {
-  background: transparent;
-  border: 1px solid var(--borde);
-  color: var(--texto-tenue);
-  padding: 6px 14px;
-  border-radius: 6px;
-  cursor: pointer;
+  background: transparent; border: 0; border-radius: 8px;
+  color: rgba(243, 241, 236, .55); padding: 9px 18px;
+  font-size: 13.5px; font-weight: 400; letter-spacing: .01em;
+  transition: color .4s var(--expoOut), background .4s var(--expoOut);
 }
-.tab-btn.activo { background: var(--acento); color: #fff; border-color: var(--acento); }
+.tab-btn:hover { color: #f3f1ec; background: rgba(243, 241, 236, .06); opacity: 1; }
+.tab-btn.activo { background: rgba(243, 241, 236, .16); color: #f3f1ec; }
+.tab-btn i {
+  font-family: var(--font-mono); font-size: 9px; font-style: normal;
+  color: var(--arena); margin-right: 6px; vertical-align: 3px;
+}
 
-main { padding: 20px; max-width: 1100px; margin: 0 auto; }
+/* ============================================================
+   CUERPO
+   ============================================================ */
+main { padding: clamp(20px, 3.5vw, 44px) clamp(16px, 4vw, 48px) 80px; }
 
-.tab { display: none; }
-.tab.activo { display: block; }
+.tab { display: none; max-width: 1280px; margin: 0 auto; }
+.tab.activo { display: block; animation: entrar .6s var(--expoOut); }
+@keyframes entrar { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
 
+h2 {
+  font-family: var(--font-display); font-weight: 300; letter-spacing: -.015em;
+  font-size: clamp(26px, 3vw, 38px); line-height: 1.1; margin: 36px 0 14px;
+}
+
+/* fieldsets = tarjetas */
 fieldset {
-  border: 1px solid var(--borde);
-  border-radius: 8px;
-  margin-bottom: 12px;
-  padding: 10px 14px;
+  border: 0; margin: 0 0 14px; padding: 18px 20px 16px;
+  background: var(--panel); border-radius: var(--radio);
+  box-shadow: var(--canto), var(--sombra);
 }
-legend { color: var(--texto-tenue); font-size: 12px; text-transform: uppercase; }
-label { display: inline-block; margin: 4px 10px 4px 0; }
-
-input[type="number"], input[type="text"], input[type="password"], textarea {
-  background: var(--panel);
-  border: 1px solid var(--borde);
-  color: var(--texto);
-  border-radius: 4px;
-  padding: 4px 8px;
+legend {
+  float: left; width: 100%; padding: 0; margin: 0 0 12px;
+  font-family: var(--font-mono); font-size: 10.5px; letter-spacing: .22em; text-transform: uppercase;
+  color: var(--t40);
+}
+legend + * { clear: both; }
+fieldset small, .vendedor-bar small {
+  display: block; clear: both; color: var(--t60); margin-top: 8px; font-size: 12.5px; line-height: 1.5;
 }
 
+/* el formulario de barrido en grilla de tarjetas */
+#form-barrido, #form-captacion {
+  display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; align-items: start;
+}
+#form-barrido fieldset, #form-captacion fieldset { margin: 0; }
+#form-barrido fieldset:nth-of-type(3),
+#form-captacion fieldset:nth-of-type(2) { grid-column: 1 / -1; } /* zonas a lo ancho */
+#form-barrido > button, #form-captacion > button { grid-column: 1 / -1; justify-self: start; }
+
+/* ── Fuentes: fichas en fila con un logo genérico (monograma) ── */
+#form-barrido { grid-auto-flow: row dense; }
+#form-barrido .fs-fuente { grid-column: 1 / -1; }
+.fuentes { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; max-width: 900px; }
+.fuente {
+  position: relative; margin: 0; cursor: pointer;
+  display: flex; align-items: center; gap: 10px; min-width: 0;
+  padding: 10px 24px 10px 12px; border-radius: 12px;
+  background: var(--hundido); box-shadow: inset 0 0 0 1px transparent;
+  transition: background .35s var(--expoOut), box-shadow .35s var(--expoOut), transform .2s;
+}
+.fuente:hover { box-shadow: inset 0 0 0 1px var(--t20); }
+.fuente input { position: absolute; opacity: 0; pointer-events: none; }
+.fuente__logo {
+  flex: none; width: 34px; height: 34px; border-radius: 9px;
+  display: grid; place-items: center;
+  font-family: var(--font-mono); font-size: 12px; font-weight: 700; letter-spacing: .02em;
+  color: #fff; background: var(--logo, var(--acento));
+  filter: grayscale(.85) opacity(.55);
+  transition: filter .35s var(--expoOut);
+}
+.fuente__nombre { font-size: 13.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--t60); transition: color .35s; }
+.fuente:has(input:checked) { background: var(--panel); box-shadow: inset 0 0 0 1.5px var(--acento), 0 10px 22px -16px rgba(var(--ink-rgb), .5); }
+.fuente:has(input:checked) .fuente__logo { filter: none; }
+.fuente:has(input:checked) .fuente__nombre { color: var(--tinta); font-weight: 500; }
+.fuente:has(input:checked)::after {
+  content: "✓"; position: absolute; top: 6px; right: 9px;
+  font-size: 11px; color: var(--acento); font-weight: 700;
+}
+.fuente:has(input:focus-visible) { outline: 2px solid var(--acento); outline-offset: 2px; }
+.fuente--c21       { --logo: linear-gradient(145deg, #2a2722, #121110); }
+.fuente--c21 .fuente__logo {
+  font-family: var(--font-display); font-size: 12.5px; font-weight: 600; letter-spacing: -.01em;
+  background-image: linear-gradient(145deg, #2a2722, #121110);
+  color: #d4af5a; text-shadow: 0 0 6px rgba(212, 175, 90, .35);
+  box-shadow: inset 0 0 0 1px rgba(212, 175, 90, .45);
+}
+.fuente--remax     { --logo: #eef2f8; }
+.fuente--remax .fuente__logo { box-shadow: inset 0 0 0 1px rgba(31, 79, 163, .18); }
+.fuente__logo svg { display: block; }
+.fuente--infocasas { --logo: linear-gradient(145deg, #ff8a2a, #f26a10); }
+.fuente--clasipar  { --logo: #3f8a4f; }
+@media (max-width: 760px) {
+  #form-barrido .fs-fuente { grid-column: 1 / -1; }
+  .fuentes { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+label { display: inline-flex; align-items: center; gap: 6px; margin: 4px 14px 4px 0; color: var(--tinta); }
+
+input[type="checkbox"], input[type="radio"] { accent-color: var(--acento); width: 15px; height: 15px; margin: 0; }
+
+input[type="number"], input[type="text"], input[type="password"], input[type="tel"],
+input[type="search"], select, textarea {
+  background: var(--hundido); color: var(--tinta);
+  border: 1px solid transparent; border-radius: 10px;
+  padding: 8px 12px; font: inherit; font-size: 13.5px;
+  transition: border-color .3s var(--expoOut), background .3s var(--expoOut), box-shadow .3s var(--expoOut);
+}
+input[type="number"] { font-family: var(--font-mono); font-size: 12.5px; }
+input:focus, select:focus, textarea:focus {
+  outline: none; border-color: rgba(var(--accent-rgb), .6); background: var(--panel);
+  box-shadow: 0 0 0 4px rgba(var(--accent-rgb), .14);
+}
+input::placeholder, textarea::placeholder { color: var(--t40); }
+select { cursor: pointer; }
+
+/* botones redondos de NutriSlim */
 button {
-  background: var(--acento);
-  color: #fff;
-  border: none;
-  border-radius: 6px;
-  padding: 8px 16px;
-  cursor: pointer;
-  font-size: 14px;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: var(--tinta); color: var(--bg);
+  border: 1px solid var(--tinta); border-radius: 100px;
+  padding: 11px 24px; cursor: pointer;
+  font: inherit; font-size: 13.5px; font-weight: 500; letter-spacing: .01em;
+  transition: background .45s var(--expoOut), color .45s var(--expoOut), border-color .45s var(--expoOut), transform .2s;
 }
-button:hover { opacity: 0.9; }
-button:disabled { opacity: 0.5; cursor: wait; }
+button:hover { background: var(--acento); border-color: var(--acento); color: var(--sobre-acento); }
+button:active { transform: scale(.98); }
+button:disabled { opacity: .45; cursor: wait; }
 
-table { width: 100%; border-collapse: collapse; margin-top: 12px; }
-th, td { border-bottom: 1px solid var(--borde); padding: 6px 8px; text-align: left; font-size: 13px; }
-th { color: var(--texto-tenue); font-weight: 500; }
-tr.nota td { background: rgba(245, 158, 11, 0.08); }
+#btn-buscar, #btn-generar, #btn-captacion { padding: 14px 32px; font-size: 14.5px; }
+#btn-buscar::after, #btn-generar::after, #btn-captacion::after { content: "→"; font-family: var(--font-mono); }
+
+/* botones secundarios: contorno */
+.acciones-seleccion button, #fr-limpiar, #btn-vendedor-default, #btn-cap-csv,
+.btn-marcar, .btn-cap-estado {
+  background: transparent; color: var(--tinta); border-color: var(--t20); font-weight: 400;
+}
+.acciones-seleccion button:hover, #fr-limpiar:hover, #btn-vendedor-default:hover, #btn-cap-csv:hover {
+  background: var(--tinta); color: var(--bg); border-color: var(--tinta);
+}
+.acciones-seleccion { display: flex; gap: 8px; margin: 12px 0 0; flex-wrap: wrap; }
+.acciones-seleccion button { font-size: 12.5px; padding: 8px 16px; }
+
+/* acciones dentro de las tablas: pastillas chicas */
+.btn-marcar, .btn-cap-estado { font-size: 11px; padding: 4px 9px; margin: 2px 2px 2px 0; }
+#tabla-historial td:last-child, #tabla-captacion td:last-child { white-space: nowrap; }
+#tabla-historial th, #tabla-historial td, #tabla-captacion th, #tabla-captacion td { padding: 10px 8px; }
+#tabla-historial td:nth-child(9) { font-family: var(--font-mono); font-size: 11px; color: var(--t60); white-space: nowrap; }
+/* tablas anchas: se desplazan dentro de su tarjeta en vez de romper la página */
+.tabla-scroll { overflow-x: auto; border-radius: var(--radio); box-shadow: var(--canto), var(--sombra); margin-top: 14px; }
+.tabla-scroll table { margin-top: 0; box-shadow: none; }
+.btn-marcar[data-estado="publicada"]:hover, .btn-cap-estado[data-estado="interesado"]:hover { background: var(--exito); border-color: var(--exito); color: #fff; }
+.btn-marcar[data-estado="rechazada"]:hover, .btn-cap-estado[data-estado="contactado"]:hover { background: var(--alerta); border-color: var(--alerta); color: #fff; }
+.btn-marcar[data-estado="descartada"]:hover, .btn-cap-estado[data-estado="descartado"]:hover { background: var(--error); border-color: var(--error); color: #fff; }
+
+.btn-descarga {
+  display: inline-flex; align-items: center; gap: 8px; padding: 11px 22px; border-radius: 100px;
+  background: var(--acento); color: var(--sobre-acento); border: 0; font-weight: 500;
+}
+.btn-descarga:hover { background: var(--tinta); color: var(--bg); }
+
+/* ============================================================
+   TABLAS — tarjeta con filas aireadas y datos en mono
+   ============================================================ */
+table {
+  width: 100%; border-collapse: separate; border-spacing: 0; margin-top: 14px;
+  background: var(--panel); border-radius: var(--radio); overflow: hidden;
+  box-shadow: var(--canto), var(--sombra);
+}
+th, td { padding: 11px 12px; text-align: left; font-size: 13px; border-bottom: 1px solid var(--t10); vertical-align: middle; }
+tbody tr:last-child td { border-bottom: 0; }
+th {
+  position: sticky; top: 0; background: var(--hundido);
+  font-family: var(--font-mono); font-size: 10px; font-weight: 400;
+  letter-spacing: .16em; text-transform: uppercase; color: var(--t60);
+}
+tbody tr { transition: background .25s; }
+tbody tr:hover td { background: var(--t05); }
+td:nth-child(2), td:nth-child(3) { font-variant-numeric: tabular-nums; }
+#tabla-candidatas td:nth-child(3), #tabla-historial td:nth-child(2) { font-family: var(--font-mono); font-size: 12px; }
+tr.nota td { background: rgba(var(--accent-rgb), .07); }
+tr.nota td:first-child { box-shadow: inset 3px 0 0 var(--acento); }
 
 th[data-key] { cursor: pointer; user-select: none; white-space: nowrap; }
-th[data-key]:hover { color: var(--texto); }
-th[data-key]::after { content: "\2195"; opacity: 0.35; margin-left: 4px; font-size: 11px; }
+th[data-key]:hover { color: var(--tinta); }
+th[data-key]::after { content: "\2195"; opacity: .35; margin-left: 5px; font-size: 11px; }
 th[data-key].asc::after { content: "\2191"; opacity: 1; color: var(--acento); }
 th[data-key].desc::after { content: "\2193"; opacity: 1; color: var(--acento); }
-.aviso-precio { color: var(--alerta); }
 
-.generar-bar { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.vendedor-bar { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
-.vendedor-bar small { flex-basis: 100%; color: var(--texto-tenue); }
-#input-vendedor-firma { width: min(420px, 100%); }
-.btn-descarga {
-  display: inline-block; padding: 8px 14px; border-radius: 6px;
-  background: var(--acento); color: #fff; text-decoration: none; font-weight: 600;
+.aviso-precio { color: var(--alerta); font-size: 11.5px; }
+.input-tel { width: 120px; padding: 5px 9px !important; font-size: 12px !important; }
+.cap-nota { width: 150px; padding: 5px 9px !important; font-size: 12px !important; }
+
+/* ============================================================
+   BARRAS Y FILTROS
+   ============================================================ */
+.filtros, .filtros-resultado {
+  display: flex; gap: 6px 10px; align-items: center; flex-wrap: wrap;
+  background: var(--panel); border-radius: var(--radio); padding: 12px 16px; margin: 0 0 6px;
+  box-shadow: var(--canto);
+}
+.filtros-resultado { margin-top: 12px; }
+.filtros-resultado select, .filtros-resultado input[type="number"] { max-width: 130px; }
+.fr-contador {
+  margin-left: auto; font-family: var(--font-mono); font-size: 11px; letter-spacing: .1em; color: var(--t60);
+}
+.input-corto, #dorm-min, #dorm-max, #banos-min, #banos-max { width: 82px; }
+
+.generar-bar, .vendedor-bar { margin-top: 14px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.generar-bar {
+  background: var(--overlay); color: #f3f1ec; border-radius: var(--radio); padding: 16px 20px;
+}
+.generar-bar label { color: #f3f1ec; }
+.generar-bar input { background: rgba(243, 241, 236, .1); color: #f3f1ec; }
+.generar-bar #btn-generar { background: #f3f1ec; color: #121a11; border-color: #f3f1ec; margin-left: auto; }
+.generar-bar #btn-generar:hover { background: var(--vivo); border-color: var(--vivo); }
+#input-vendedor-firma { width: min(440px, 100%); }
+
+.grupo-zona { margin-bottom: 10px; }
+.zona-grupo-toggle { display: flex; margin-bottom: 4px; font-family: var(--font-display); font-size: 17px; font-weight: 400; }
+.zona-grupo-toggle strong { font-weight: 400; }
+.grupo-zona > strong { display: block; font-family: var(--font-display); font-weight: 400; font-size: 17px; margin-bottom: 4px; }
+.zonas-del-grupo { padding-left: 21px; display: flex; flex-wrap: wrap; }
+.zonas-del-grupo label { font-size: 13px; margin: 3px 12px 3px 0; }
+
+/* ============================================================
+   MENSAJES
+   ============================================================ */
+.msg-error, .msg-ok, .msg-cargando {
+  margin: 14px 0; padding: 12px 16px; border-radius: 10px; white-space: pre-wrap; font-size: 13.5px;
+}
+.msg-error { color: var(--error); background: rgba(168, 67, 47, .08); box-shadow: inset 3px 0 0 var(--error); }
+.msg-ok { color: var(--exito); background: rgba(79, 122, 44, .08); box-shadow: inset 3px 0 0 var(--exito); }
+.msg-cargando { color: var(--t60); background: var(--t05); box-shadow: inset 3px 0 0 var(--acento); }
+.msg-cargando::before {
+  content: ""; display: inline-block; width: 10px; height: 10px; margin-right: 10px; vertical-align: -1px;
+  border-radius: 50%; border: 2px solid var(--acento); border-right-color: transparent;
+  animation: girar .8s linear infinite;
+}
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* ============================================================
+   CONFIG
+   ============================================================ */
+#form-config {
+  background: var(--panel); border-radius: var(--radio); padding: 24px clamp(18px, 3vw, 32px);
+  box-shadow: var(--canto), var(--sombra); max-width: 760px;
+}
+#form-config label { display: flex; flex-direction: column; align-items: flex-start; gap: 6px; margin-bottom: 16px; color: var(--t60); font-size: 12.5px; }
+#form-config input { width: min(420px, 100%); }
+#form-config textarea { display: block; width: 100%; font: inherit; }
+
+/* ============================================================
+   CELULAR
+   ============================================================ */
+@media (max-width: 760px) {
+  header { position: static; }
+  .buscar-ref input[type="search"] { width: 130px; }
+  nav { display: flex; overflow-x: auto; width: 100%; }
+  .tab-btn { flex: none; padding: 8px 14px; }
+  #tabla-candidatas, #tabla-historial, #tabla-captacion { display: block; overflow-x: auto; }
+  .generar-bar #btn-generar { margin-left: 0; }
 }
 
-.msg-error { color: var(--error); margin: 8px 0; white-space: pre-wrap; }
-.msg-ok { color: var(--exito); margin: 8px 0; }
-.msg-cargando { color: var(--texto-tenue); margin: 8px 0; }
-
-.filtros { margin-bottom: 10px; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
-.input-corto { width: 70px; }
-#dorm-min, #dorm-max, #banos-min, #banos-max { width: 70px; }
-fieldset small { display: block; color: var(--texto-tenue); margin-top: 4px; }
-
-.grupo-zona { margin-bottom: 8px; }
-.zona-grupo-toggle { display: block; margin-bottom: 2px; }
-.zonas-del-grupo { padding-left: 20px; }
-
-.filtros-resultado {
-  display: flex; gap: 10px; align-items: center; flex-wrap: wrap;
-  background: var(--panel); border: 1px solid var(--borde); border-radius: 8px;
-  padding: 8px 12px; margin-top: 10px;
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; }
 }
-.filtros-resultado select, .filtros-resultado input[type="number"] { max-width: 120px; }
-.fr-contador { color: var(--texto-tenue); font-size: 12px; margin-left: auto; }
 
-.acciones-seleccion { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
-.acciones-seleccion button { background: var(--panel); color: var(--texto); border: 1px solid var(--borde); font-size: 12px; padding: 6px 10px; }
-.acciones-seleccion button:hover { opacity: 1; border-color: var(--acento); color: var(--acento); }
+/* ── Cantidad: tarjeta ancha, el número y "Solo nuevas" en una sola línea ── */
+#form-barrido .fs-cantidad { grid-column: 1 / -1; }
+.fs-cantidad { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.fs-cantidad legend { flex-basis: 100%; }
+.fs-cantidad #cantidad { width: 90px; }
+.fs-cantidad label { flex: 1 1 320px; margin: 0; line-height: 1.4; }
+@media (max-width: 760px) { #form-barrido .fs-cantidad { grid-column: 1 / -1; } }
 
-#form-config label { display: block; margin-bottom: 10px; }
-#form-config input { width: 320px; }
-
-/* Captación */
-#form-config textarea { display: block; width: min(640px, 100%); margin-top: 4px; font: inherit; }
-#form-config input[type="password"] { width: 320px; }
-.cap-nota { width: 140px; }
+/* ── Logo chico de la fuente en las tablas ── */
+.fuente-celda { display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; }
+.logo-mini {
+  flex: none; width: 24px; height: 24px; border-radius: 7px; display: grid; place-items: center;
+  font-family: var(--font-mono); font-size: 9px; font-weight: 700; color: #fff;
+}
+.logo-mini svg { display: block; }
+.logo-mini--c21 {
+  background: linear-gradient(145deg, #2a2722, #121110); color: #d4af5a;
+  font-family: var(--font-display); font-size: 9.5px; font-weight: 600; letter-spacing: -.02em;
+  box-shadow: inset 0 0 0 1px rgba(212, 175, 90, .45);
+}
+.logo-mini--remax { background: #eef2f8; box-shadow: inset 0 0 0 1px rgba(31, 79, 163, .18); }
+.logo-mini--infocasas { background: linear-gradient(145deg, #ff8a2a, #f26a10); }
+.logo-mini--clasipar { background: #3f8a4f; }

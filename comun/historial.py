@@ -2,9 +2,12 @@ import json
 from datetime import datetime, timezone
 
 from db import get_db
-from comun.zonas import _slug
+from comun.zonas import _slug, es_filtro_conocido, label_coincide
 
 ESTADOS_FINALES = {"generada", "publicada", "rechazada", "descartada"}
+# En consulta con el captador (Fase 0): no son finales, pero tampoco deben volver a salir como
+# candidatas nuevas en otro barrido.
+ESTADOS_EN_CURSO = {"consultando", "confirmada"}
 
 
 def _ahora():
@@ -18,7 +21,7 @@ def ya_registrada(fuente: str, id_externo: str) -> bool:
         (fuente, str(id_externo)),
     ).fetchone()
     con.close()
-    return row is not None and row["estado"] in ESTADOS_FINALES
+    return row is not None and row["estado"] in (ESTADOS_FINALES | ESTADOS_EN_CURSO)
 
 
 def upsert_candidata(c: dict) -> int:
@@ -93,7 +96,7 @@ def guardar_telefono(prop_id: int, telefono: str):
 
 
 def marcar_estado(prop_id: int, estado: str):
-    if estado not in ESTADOS_FINALES | {"nueva"}:
+    if estado not in ESTADOS_FINALES | ESTADOS_EN_CURSO | {"nueva"}:
         raise ValueError(f"estado inválido: {estado}")
     con = get_db()
     con.execute(
@@ -146,8 +149,12 @@ def listar(estado=None, fuente=None, lote=None, id_externo=None,
     rows = con.execute(q, args).fetchall()
     con.close()
     filas = [dict(r) for r in rows]
-    if zona:
-        # En Python y no con LIKE: las zonas vienen con acentos/mayúsculas distintos según la
+    if zona and es_filtro_conocido(zona):
+        # Opción del desplegable: grupo ('g:gran_asuncion'), zona ('luque') o barrio
+        # ('asuncion:villa_morra'), clasificando el texto guardado de cada propiedad.
+        filas = [f for f in filas if label_coincide(f.get("zona") or "", zona)]
+    elif zona:
+        # Texto libre. En Python y no con LIKE: las zonas vienen con acentos/mayúsculas distintos según la
         # fuente ("Lambaré"/"lambare", "Fernando De La Mora"/"Fernando de la Mora").
         buscado = _slug(zona)
         filas = [f for f in filas if buscado in _slug(f.get("zona") or "")]

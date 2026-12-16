@@ -51,6 +51,10 @@ def es_duplicado_de_historial(candidata: dict, filas_historial: list, incluir_nu
             continue
         if mismo_id:
             return True
+        # Cruce por coordenadas SOLO entre portales distintos: dentro de una misma fuente, las
+        # coordenadas iguales son otras unidades del mismo edificio, no la misma propiedad.
+        if fila["fuente"] == candidata["fuente"]:
+            continue
         try:
             datos = json.loads(fila.get("datos_json") or "{}")
         except (TypeError, ValueError):

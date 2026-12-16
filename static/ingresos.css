@@ -1,0 +1,18 @@
+/* Seccion Ingresos IA (27/11/2026). Reusa variables de style.css. */
+.solo-ing { display: none; }
+body.modo-ingresos .solo-ing { display: inline-flex; }
+body.modo-ingresos .solo-prop, body.modo-ingresos .solo-emp { display: none !important; }
+
+.ing-intro { max-width: 78ch; margin: 0 0 14px; opacity: .85; }
+.ing-perfil textarea, .ing-paso textarea { width: 100%; box-sizing: border-box; font: inherit; }
+.ing-fila { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-top: 10px; }
+@media (max-width: 800px) { .ing-fila { grid-template-columns: 1fr 1fr; } }
+.ing-paso { margin: 14px 0; padding: 14px 16px; border-radius: 12px; box-shadow: inset 0 0 0 1px rgba(128, 128, 128, .28); }
+.ing-paso.hecho { box-shadow: inset 0 0 0 2px var(--vivo); }
+.ing-paso__cab { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; }
+.ing-paso__cab h3 { margin: 0; font-size: 17px; }
+.ing-paso__cab small { opacity: .7; flex: 1 1 200px; }
+.ing-paso__cab label { display: inline-flex; gap: 6px; align-items: center; }
+.ing-prompt { margin-top: 10px; }
+.ing-acc { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 12px; }
+.ing-ok { color: var(--vivo); font-size: 13px; }

@@ -19,6 +19,7 @@ import requests
 
 from comun.precios import convertir_a_gs, aplicar_precio_mayor
 from comun.tipos import es_residencial
+from comun.verificacion import motivo_por_titulo
 
 BASE = "https://clasipar.paraguay.com"
 HEADERS = {"User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/130 Safari/537.36"}
@@ -51,6 +52,7 @@ LOCALIDADES = [
     ("ita-25", "Central", "Itá"),
     ("ypane-39", "Central", "Ypané"),
     ("guarambare-24", "Central", "Guarambaré"),
+    ("san-bernardino-253", "Cordillera", "San Bernardino"),
 ]
 
 OPERACIONES = {"doy en alquiler": "alquiler", "vendo": "venta"}
@@ -170,7 +172,8 @@ def buscar(operacion: str, zona_ok, cfg: dict, excluir_fn, limite=None, filtro_f
     tope = int(cfg["tope_digitos_gs"])
 
     # 1) Tarjetas del listado: barato, filtra operación/zona/precio sin abrir fichas.
-    localidades = [l for l in LOCALIDADES if zona_ok(l[1], l[2] or "")]
+    # parcial: acá todavía no se sabe el barrio (sale de la ficha); se re-chequea más abajo.
+    localidades = [l for l in LOCALIDADES if zona_ok(l[1], l[2] or "", parcial=True)]
     trabajos = [(cat, loc) for cat in CATEGORIAS for loc in localidades]
 
     def _bajar(par):
@@ -190,6 +193,9 @@ def buscar(operacion: str, zona_ok, cfg: dict, excluir_fn, limite=None, filtro_f
                 if OPERACIONES.get(t["oper"].strip().lower()) != operacion:
                     continue
                 if excluir_fn("clasipar", t["id"]):
+                    continue
+                # Solo ACTIVAS (15/11/2026): dueños que editan el título a ALQUILADO/VENDIDO/RESERVADO.
+                if motivo_por_titulo(t["titulo"], operacion):
                     continue
                 monto, moneda = _parsear_precio(t["precio"])
                 if not monto:
@@ -243,6 +249,8 @@ def buscar(operacion: str, zona_ok, cfg: dict, excluir_fn, limite=None, filtro_f
                 zona = f"{municipio_raw}, Asunción" if ficha["barrio"] else "Asunción"
             else:
                 zona = municipio_raw
+            if not zona_ok(estado_raw, municipio_raw):  # barrio no tildado
+                continue
 
             desc = re.sub(r"\s+", " ", ld.get("description") or "").strip()
             precio_gs = convertir_a_gs(monto, moneda, cambio)

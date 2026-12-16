@@ -9,6 +9,8 @@ document.querySelectorAll(".tab-btn").forEach(btn => {
     if (btn.dataset.tab === "historial") cargarHistorial();
     if (btn.dataset.tab === "config") cargarConfig();
     if (btn.dataset.tab === "captacion" && !ultimosContactos.length) cargarCaptacion();
+    if (btn.dataset.tab === "seguimiento") cargarSeguimiento();
+    if (btn.dataset.tab === "bandeja") cargarBandeja();
   });
 });
 
@@ -29,19 +31,60 @@ fetch("/api/config").then(r => r.json()).then(cfg => {
 }).catch(() => {});
 
 // Tildar/destildar todas las zonas de un grupo al tocar el checkbox del grupo.
+function syncGrupoZona(grupo) {
+  const todasDelGrupo = [...document.querySelectorAll(`input[name="zona"][data-grupo="${grupo}"]`)];
+  const chkGrupo = document.querySelector(`.chk-grupo-zona[data-grupo="${grupo}"]`);
+  if (chkGrupo) chkGrupo.checked = todasDelGrupo.every(t => t.checked);
+}
+function barriosDe(zona) {
+  return [...document.querySelectorAll(`input[name="barrio"][data-zona="${zona}"]`)];
+}
+function limpiarBarrios(zona) {
+  barriosDe(zona).forEach(b => b.checked = false);
+  contarBarrios(zona);
+}
+function contarBarrios(zona) {
+  const n = barriosDe(zona).filter(b => b.checked).length;
+  const span = document.querySelector(`.barrios-contador[data-zona="${zona}"]`);
+  if (span) span.textContent = n ? `(${n} tildado${n === 1 ? "" : "s"})` : "";
+}
 document.querySelectorAll(".chk-grupo-zona").forEach(chk => {
   chk.addEventListener("change", () => {
     document.querySelectorAll(`.zonas-del-grupo[data-grupo="${chk.dataset.grupo}"] input[name="zona"]`)
-      .forEach(z => z.checked = chk.checked);
+      .forEach(z => { z.checked = chk.checked; limpiarBarrios(z.value); });
   });
 });
 document.querySelectorAll('input[name="zona"]').forEach(z => {
   z.addEventListener("change", () => {
-    const grupo = z.dataset.grupo;
-    const todasDelGrupo = [...document.querySelectorAll(`input[name="zona"][data-grupo="${grupo}"]`)];
-    const chkGrupo = document.querySelector(`.chk-grupo-zona[data-grupo="${grupo}"]`);
-    if (chkGrupo) chkGrupo.checked = todasDelGrupo.every(t => t.checked);
+    // Zona entera tildada = toda la zona: los barrios sueltos sobran.
+    if (z.checked) limpiarBarrios(z.value);
+    syncGrupoZona(z.dataset.grupo);
   });
+});
+// Barrios: tildar uno restringe la búsqueda a los barrios tildados (destilda la zona entera).
+document.querySelectorAll('input[name="barrio"]').forEach(b => {
+  b.addEventListener("change", () => {
+    if (b.checked) {
+      const chkZona = document.querySelector(`input[name="zona"][value="${b.dataset.zona}"]`);
+      if (chkZona) chkZona.checked = false;
+      syncGrupoZona(b.dataset.grupo);
+    }
+    contarBarrios(b.dataset.zona);
+  });
+});
+document.querySelectorAll(".barrios-limpiar").forEach(btn => {
+  btn.addEventListener("click", () => limpiarBarrios(btn.dataset.zona));
+});
+document.querySelectorAll(".barrios-buscar").forEach(inp => {
+  inp.addEventListener("input", () => {
+    const sinAcentos = t => t.normalize("NFD").replace(/\p{Diacritic}/gu, "").toLowerCase();
+    const q = sinAcentos(inp.value).trim();
+    barriosDe(inp.dataset.zona).forEach(b => {
+      const txt = sinAcentos(b.parentElement.textContent);
+      b.parentElement.style.display = !q || txt.includes(q) ? "" : "none";
+    });
+  });
+  inp.addEventListener("keydown", ev => { if (ev.key === "Enter") ev.preventDefault(); });
 });
 
 // "Todos" los tipos de propiedad.
@@ -59,7 +102,8 @@ document.getElementById("form-barrido").addEventListener("submit", async (ev) =>
   ev.preventDefault();
   const fuentes = [...document.querySelectorAll('input[name="fuente"]:checked')].map(i => i.value);
   const operacion = document.querySelector('input[name="operacion"]:checked').value;
-  const zonas = [...document.querySelectorAll('input[name="zona"]:checked')].map(i => i.value);
+  // Zonas enteras + barrios sueltos ("asuncion:villa_morra") en la misma lista.
+  const zonas = [...document.querySelectorAll('input[name="zona"]:checked, input[name="barrio"]:checked')].map(i => i.value);
   const tipos = [...document.querySelectorAll('input[name="tipo"]:checked')].map(i => i.value);
   const cantidad = parseInt(document.getElementById("cantidad").value, 10);
   const solo_nuevas_sin_ver = document.getElementById("chk-solo-nuevas").checked;
@@ -100,6 +144,10 @@ document.getElementById("form-barrido").addEventListener("submit", async (ev) =>
       return;
     }
     estadoDiv.innerHTML = `<p class="msg-ok">${data.total_encontradas} candidatas (de ${data.total_visto} revisadas).</p>`;
+    const desc = Object.entries(data.descartes || {});
+    if (desc.length) {
+      estadoDiv.innerHTML += `<p class="msg-nota">Descartadas: ${desc.map(([k, v]) => `${k} (${v})`).join(" · ")}</p>`;
+    }
     if (data.errores && data.errores.length) {
       erroresDiv.innerHTML = data.errores.map(e =>
         `<p class="msg-error">${e.fuente}: ${e.mensaje}</p>`).join("");
@@ -310,7 +358,7 @@ document.getElementById("btn-generar").addEventListener("click", async () => {
     const resp = await fetch("/api/generar", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ ids, lote, vendedor }),
+      body: JSON.stringify({ ids, lote, vendedor, forzar: document.getElementById("chk-forzar").checked }),
     });
     const data = await resp.json();
     let html = `<p class="msg-ok">Lote "${data.lote}": ${data.generadas.length} carpetas generadas` +
@@ -361,8 +409,28 @@ async function cargarHistorial() {
   pintarHistorial(filas);
 }
 
+// ---------- Logo chico de cada fuente (mismos dibujos que las fichas de Barrido) ----------
+const GLOBO = "M12 1C6.2 1 2 5.3 2 10.6c0 4.6 4.2 8.3 7.3 10.6h5.4C17.8 18.9 22 15.2 22 10.6 22 5.3 17.8 1 12 1z";
+const LOGOS_FUENTE = {
+  century21: { nombre: "Century 21", clase: "c21", html: "C21" },
+  remax: { nombre: "RE/MAX", clase: "remax", html:
+    `<svg viewBox="0 0 24 28" width="15" height="18" aria-hidden="true"><defs><clipPath id="globo-mini"><path d="${GLOBO}"/></clipPath></defs>` +
+    `<g clip-path="url(#globo-mini)"><rect width="24" height="8.4" fill="#d6262e"/><rect y="8.4" width="24" height="4.6" fill="#fff"/><rect y="13" width="24" height="9" fill="#1f4fa3"/></g>` +
+    `<path d="${GLOBO}" fill="none" stroke="rgba(0,0,0,.18)" stroke-width=".8"/><path d="M9.6 21.4l.9 2.6M14.4 21.4l-.9 2.6" stroke="#6b5a45" stroke-width=".9"/><rect x="9.9" y="23.8" width="4.2" height="3.2" rx=".7" fill="#8a6a45"/></svg>` },
+  infocasas: { nombre: "Infocasas", clase: "infocasas", html:
+    `<svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 11 12 4l8.5 7" stroke-width="2.2"/><path d="M5.8 9.6V19.5h12.4V9.6" stroke-width="2"/><circle cx="11.4" cy="13.6" r="2.6" stroke-width="1.8"/><path d="M13.3 15.5l2.2 2.2" stroke-width="2"/></svg>` },
+  clasipar: { nombre: "Clasipar", clase: "clasipar", html: "CP" },
+};
+function celdaFuente(fuente) {
+  const f = LOGOS_FUENTE[fuente];
+  if (!f) return fuente || "";
+  return `<span class="fuente-celda" title="${f.nombre}"><span class="logo-mini logo-mini--${f.clase}">${f.html}</span>${f.nombre}</span>`;
+}
+
 function pintarHistorial(filas) {
   const tbody = document.querySelector("#tabla-historial tbody");
+  const n = filas.length;
+  document.getElementById("hist-contador").textContent = `${n.toLocaleString("es-PY")} ${n === 1 ? "propiedad" : "propiedades"}`;
   tbody.innerHTML = "";
   filas.forEach(p => {
     const tr = document.createElement("tr");
@@ -372,34 +440,21 @@ function pintarHistorial(filas) {
          : `${p.captador_nombre || ""} ${celdaCargarTel(p)}`);
     const publicacion = p.link ? `<a href="${p.link}" target="_blank">ver</a>` : "-";
     tr.innerHTML = `
-      <td>${p.fuente}</td><td>${p.id_externo}</td><td>${p.tipo || ""}</td><td>${p.zona || ""}</td>
+      <td>${celdaFuente(p.fuente)}</td><td>${p.id_externo}</td><td>${p.tipo || ""}</td><td>${p.zona || ""}</td>
       <td>${fmtGs(p.precio_gs)}</td>
       <td>${p.dormitorios != null && p.dormitorios >= 0 ? p.dormitorios : "-"}d / ${p.banos ?? "-"}b</td>
       <td>${p.lote || ""}</td><td>${p.estado}</td>
       <td>${(p.actualizado || "").slice(0, 16).replace("T", " ")}</td>
       <td>${captador}</td>
       <td>${publicacion}</td>
-      <td>
-        <button class="btn-marcar" data-id="${p.id}" data-estado="publicada">Publicada</button>
-        <button class="btn-marcar" data-id="${p.id}" data-estado="rechazada">Rechazada</button>
-        <button class="btn-marcar" data-id="${p.id}" data-estado="descartada">Descartada</button>
-      </td>
     `;
     tbody.appendChild(tr);
   });
-  document.querySelectorAll(".btn-marcar").forEach(btn => {
-    btn.addEventListener("click", async () => {
-      await fetch(`/api/propiedades/${btn.dataset.id}/estado`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ estado: btn.dataset.estado }),
-      });
-      cargarHistorial();
-    });
-  });
 }
 document.getElementById("btn-filtrar-historial").addEventListener("click", cargarHistorial);
-["f-lote", "f-id", "f-zona", "f-dorm-min", "f-dorm-max", "f-banos-min", "f-banos-max"].forEach(id => {
+// Los desplegables filtran solos al elegir una opción, sin apretar "Filtrar".
+["f-fuente", "f-estado", "f-zona"].forEach(id => document.getElementById(id).addEventListener("change", cargarHistorial));
+["f-lote", "f-id", "f-dorm-min", "f-dorm-max", "f-banos-min", "f-banos-max"].forEach(id => {
   document.getElementById(id).addEventListener("keydown", (ev) => {
     if (ev.key === "Enter") cargarHistorial();
   });
@@ -422,7 +477,7 @@ document.getElementById("form-config").addEventListener("submit", async (ev) => 
   const form = ev.target;
   const cambios = {};
   ["wa", "firma", "cambio", "min_fotos", "max_fotos", "tope_digitos_gs", "rango_min_mult", "rango_max_mult",
-   "google_maps_key", "msg_captacion"].forEach(k => {
+   "google_maps_key", "msg_captacion", "tope_captadores_dia", "msg_consulta_captador"].forEach(k => {
     cambios[k] = form.elements[k].value;
   });
   const resp = await fetch("/api/config", {
@@ -632,5 +687,5 @@ document.getElementById("btn-tema").addEventListener("click", () => {
 (function initTema() {
   let guardado = null;
   try { guardado = localStorage.getItem("tema"); } catch (e) {}
-  aplicarTema(guardado || "oscuro");
+  aplicarTema(guardado || "claro");
 })();

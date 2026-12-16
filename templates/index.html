@@ -2,38 +2,78 @@
 <html lang="es">
 <head>
 <meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Herramienta Marketplace — Century 21 Nova</title>
-<link rel="stylesheet" href="/static/style.css">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300..700;1,9..144,300..700&family=Inter:wght@300;400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/static/style.css?v=13">
+<link rel="stylesheet" href="/static/seguimiento.css?v=6">
+<link rel="stylesheet" href="/static/empleos.css?v=4">
+<link rel="stylesheet" href="/static/ingresos.css?v=1">
 </head>
 <body>
 <header>
   <div class="header-top">
-    <h1>Herramienta Marketplace — Century 21 Nova</h1>
+    <div class="marca">
+      <span class="marca__eyebrow">Century 21 Nova · Paraguay</span>
+      <h1>Herramienta <em>Marketplace</em></h1>
+    </div>
     <div class="header-acciones">
-      <form id="form-buscar-ref" class="buscar-ref">
+      <div class="modo-switch" role="group" aria-label="Sección">
+        <button type="button" class="modo-btn activo" data-modo="propiedades">Propiedades</button>
+        <button type="button" class="modo-btn" data-modo="empleos">Empleos</button>
+        <button type="button" class="modo-btn" data-modo="ingresos">Ingresos IA</button>
+      </div>
+      <form id="form-buscar-ref" class="buscar-ref solo-prop">
         <input type="search" id="input-buscar-ref" placeholder="Buscar por Ref./ID...">
         <button type="submit">Buscar</button>
       </form>
       <button type="button" id="btn-tema" title="Cambiar tema claro/oscuro">🌙</button>
     </div>
   </div>
-  <nav>
-    <button class="tab-btn activo" data-tab="barrido">Barrido</button>
-    <button class="tab-btn" data-tab="historial">Historial</button>
-    <button class="tab-btn" data-tab="captacion">Captación</button>
-    <button class="tab-btn" data-tab="config">Config</button>
+  <div class="header-nav">
+  <nav class="solo-prop">
+    <button class="tab-btn activo" data-tab="barrido"><i>01</i>Barrido</button>
+    <button class="tab-btn" data-tab="consultas"><i>02</i>Consultas <span id="badge-cons" class="badge-seg" hidden></span></button>
+    <button class="tab-btn" data-tab="historial"><i>03</i>Historial</button>
+    <button class="tab-btn" data-tab="captacion"><i>04</i>Captación</button>
+    <button class="tab-btn" data-tab="bandeja"><i>05</i>Bandeja <span id="badge-ban" class="badge-seg" hidden></span></button>
+    <button class="tab-btn" data-tab="seguimiento"><i>06</i>Seguimiento <span id="badge-seg" class="badge-seg" hidden></span></button>
+    <button class="tab-btn" data-tab="config"><i>07</i>Config</button>
   </nav>
+  <nav class="solo-emp">
+    <button class="tab-btn" data-tab="emp-buscar"><i>01</i>Buscar empleos</button>
+    <button class="tab-btn" data-tab="emp-guardados"><i>02</i>Mis empleos <span id="badge-emp" class="badge-seg" hidden></span></button>
+  </nav>
+  <nav class="solo-ing">
+    <button class="tab-btn" data-tab="ing-plan"><i>01</i>Mi plan con IA <span id="badge-ing" class="badge-seg" hidden></span></button>
+  </nav>
+  </div>
 </header>
 
 <main>
   <section id="tab-barrido" class="tab activo">
     <form id="form-barrido">
-      <fieldset>
+      <fieldset class="fs-fuente">
         <legend>Fuente</legend>
-        <label><input type="checkbox" name="fuente" value="century21" checked> Century 21</label>
-        <label><input type="checkbox" name="fuente" value="remax"> RE/MAX</label>
-        <label><input type="checkbox" name="fuente" value="infocasas"> Infocasas</label>
-        <label title="Clasificados con muchos dueños directos. El teléfono no viene: se ve en la ficha (link)."><input type="checkbox" name="fuente" value="clasipar"> Clasipar</label>
+        <div class="fuentes">
+          <label class="fuente fuente--c21"><input type="checkbox" name="fuente" value="century21" checked><span class="fuente__logo">C21</span><span class="fuente__nombre">Century 21</span></label>
+          <label class="fuente fuente--remax"><input type="checkbox" name="fuente" value="remax"><span class="fuente__logo"><svg viewBox="0 0 24 28" width="20" height="24" aria-hidden="true">
+            <defs><clipPath id="globo"><path d="M12 1C6.2 1 2 5.3 2 10.6c0 4.6 4.2 8.3 7.3 10.6h5.4C17.8 18.9 22 15.2 22 10.6 22 5.3 17.8 1 12 1z"/></clipPath></defs>
+            <g clip-path="url(#globo)"><rect x="0" y="0" width="24" height="8.4" fill="#d6262e"/><rect x="0" y="8.4" width="24" height="4.6" fill="#ffffff"/><rect x="0" y="13" width="24" height="9" fill="#1f4fa3"/></g>
+            <path d="M12 1C6.2 1 2 5.3 2 10.6c0 4.6 4.2 8.3 7.3 10.6h5.4C17.8 18.9 22 15.2 22 10.6 22 5.3 17.8 1 12 1z" fill="none" stroke="rgba(0,0,0,.18)" stroke-width=".8"/>
+            <path d="M9.6 21.4l.9 2.6M14.4 21.4l-.9 2.6" stroke="#6b5a45" stroke-width=".9"/>
+            <rect x="9.9" y="23.8" width="4.2" height="3.2" rx=".7" fill="#8a6a45"/>
+          </svg></span><span class="fuente__nombre">RE/MAX</span></label>
+          <label class="fuente fuente--infocasas"><input type="checkbox" name="fuente" value="infocasas"><span class="fuente__logo"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true" fill="none" stroke="#fff" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3.5 11 12 4l8.5 7" stroke-width="2.2"/>
+            <path d="M5.8 9.6V19.5h12.4V9.6" stroke-width="2"/>
+            <circle cx="11.4" cy="13.6" r="2.6" stroke-width="1.8"/>
+            <path d="M13.3 15.5l2.2 2.2" stroke-width="2"/>
+          </svg></span><span class="fuente__nombre">Infocasas</span></label>
+          <label class="fuente fuente--clasipar" title="Clasificados con muchos dueños directos. El teléfono no viene: se ve en la ficha (link)."><input type="checkbox" name="fuente" value="clasipar"><span class="fuente__logo">CP</span><span class="fuente__nombre">Clasipar</span></label>
+        </div>
       </fieldset>
       <fieldset>
         <legend>Operación</legend>
@@ -50,6 +90,21 @@
             <label><input type="checkbox" name="zona" value="{{ z.clave }}" data-grupo="{{ clave }}" checked> {{ z.nombre }}</label>
             {% endfor %}
           </div>
+          {% for z in info.zonas if z.barrios %}
+          <details class="barrios-zona" data-zona="{{ z.clave }}">
+            <summary>Barrios de {{ z.nombre }} <span class="barrios-contador" data-zona="{{ z.clave }}"></span></summary>
+            <small>Tildá barrios para buscar <strong>solo</strong> en esos (se destilda "{{ z.nombre }}" entera). Volvé a tildar la zona para buscar en toda.</small>
+            <div class="barrios-acciones">
+              <input type="search" class="barrios-buscar" data-zona="{{ z.clave }}" placeholder="Buscar barrio...">
+              <button type="button" class="barrios-limpiar" data-zona="{{ z.clave }}">Limpiar barrios</button>
+            </div>
+            <div class="barrios-lista">
+              {% for b in z.barrios %}
+              <label><input type="checkbox" name="barrio" value="{{ b.clave }}" data-zona="{{ z.clave }}" data-grupo="{{ clave }}"> {{ b.nombre }}</label>
+              {% endfor %}
+            </div>
+          </details>
+          {% endfor %}
         </div>
         {% endfor %}
       </fieldset>
@@ -79,7 +134,7 @@
         <label>hasta <input type="number" id="banos-max" min="0" max="20" placeholder="-"></label>
         <small>Para un número exacto poné el mismo en "desde" y "hasta". Si filtrás por esto, quedan afuera terrenos, locales y demás que no informan dormitorios/baños.</small>
       </fieldset>
-      <fieldset>
+      <fieldset class="fs-cantidad">
         <legend>Cantidad</legend>
         <input type="number" id="cantidad" value="20" min="1" max="100">
         <label><input type="checkbox" id="chk-solo-nuevas"> Solo nuevas, nunca vistas (ignora también las que quedaron "nueva" sin acción en barridos anteriores)</label>
@@ -109,7 +164,7 @@
         <button type="button" id="btn-destildar-visibles">Destildar visibles</button>
         <button type="button" id="btn-tildar-solo-visibles">Tildar SOLO visibles (reemplaza selección)</button>
       </div>
-      <table id="tabla-candidatas">
+      <div class="tabla-scroll"><table id="tabla-candidatas">
         <thead>
           <tr>
             <th><input type="checkbox" id="chk-todas" checked></th>
@@ -118,7 +173,7 @@
           </tr>
         </thead>
         <tbody></tbody>
-      </table>
+      </table></div>
       <fieldset class="vendedor-bar">
         <legend>Vendedor que firma los anuncios</legend>
         <label>Nombre / firma <input type="text" id="input-vendedor-firma" placeholder="ej. Juan Pérez – Asesor Inmobiliario, CENTURY 21 Nova"></label>
@@ -126,15 +181,44 @@
         <button type="button" id="btn-vendedor-default" title="Volver al nombre y teléfono de Config">Usar los de Config</button>
         <small>Se usan en el texto de cada anuncio de este lote. Vacíos = los de la pestaña Config.</small>
       </fieldset>
+      <div class="paso-consulta">
+        <p><b>Paso 1.</b> Antes de publicar, consultá a los captadores si siguen disponibles. Se arma <b>un solo WhatsApp por captador</b> con todas sus Refs, respetando el tope diario.</p>
+        <button type="button" id="btn-consultar">Consultar a captadores las seleccionadas</button>
+      </div>
+      <div id="resultado-consultar"></div>
       <div class="generar-bar">
         <label>Nombre del lote: <input type="text" id="input-lote"></label>
-        <button id="btn-generar">Generar carpetas para las seleccionadas</button>
+        <label title="Saltea el chequeo de confirmación del captador. Igual se re-verifica en vivo la ficha y el link."><input type="checkbox" id="chk-forzar"> Generar aunque no estén confirmadas</label>
+        <button id="btn-generar" title="Por defecto solo genera las que el captador ya confirmó (o figuran en confirmados.json hace menos de 7 días)">Paso 2. Generar carpetas</button>
       </div>
       <div id="resultado-generar"></div>
     </div>
   </section>
 
+  <section id="tab-consultas" class="tab">
+    <div class="cons-intro">
+      <h2>Consultas a captadores</h2>
+      <p>El orden nuevo: <b>barrido → consulta al captador → solo lo confirmado se genera y se publica</b>. Las fotos se bajan recién cuando el captador dice que sí.</p>
+      <p id="cons-tope" class="fr-contador"></p>
+    </div>
+    <div id="cons-preparados"></div>
+    <h3>Esperando respuesta</h3>
+    <p class="cons-ayuda">Cuando el captador conteste, marcá cada Ref. Si pasan 48 h sin respuesta, la consulta queda marcada y esa propiedad no se publica.</p>
+    <div id="cons-esperando"></div>
+    <h3>Confirmadas, listas para generar</h3>
+    <div id="cons-confirmadas"></div>
+    <div class="generar-bar" id="cons-generar-bar" hidden>
+      <label>Nombre del lote: <input type="text" id="cons-lote"></label>
+      <button id="cons-btn-generar">Generar carpetas de las confirmadas tildadas</button>
+    </div>
+    <div id="cons-resultado-generar"></div>
+  </section>
+
   <section id="tab-historial" class="tab">
+    <div class="reverif-bar">
+      <button type="button" class="btn-sec btn-chico" id="btn-reverificar" title="Revisa en la fuente todo lo publicado, generado y confirmado. Corre sola cada 24 h.">Re-verificar publicadas ahora</button>
+      <span id="reverif-estado" class="cons-ayuda"></span>
+    </div>
     <div class="filtros">
       <label>Estado:
         <select id="f-estado">
@@ -157,20 +241,31 @@
       </label>
       <label>Lote: <input type="text" id="f-lote" placeholder="ej. lote23"></label>
       <label>Ref./ID: <input type="text" id="f-id" placeholder="ej. 55897"></label>
-      <label>Zona: <input type="text" id="f-zona" list="lista-zonas-historial" placeholder="ej. Luque, Villa Morra"></label>
-      <datalist id="lista-zonas-historial">
-        {% for z in zonas_historial %}<option value="{{ z }}">{% endfor %}
-      </datalist>
+      <label>Zona:
+        <select id="f-zona">
+          <option value="">Todas</option>
+          {% for clave, info in grupos_zona.items() %}
+          <optgroup label="{{ info.nombre }}">
+            {% if info.zonas|length > 1 %}<option value="g:{{ clave }}">Todo {{ info.nombre }}</option>{% endif %}
+            {% for z in info.zonas %}
+            <option value="{{ z.clave }}">{{ z.nombre }}{% if z.barrios %} (toda){% endif %}</option>
+            {% for b in z.barrios %}<option value="{{ b.clave }}">&nbsp;&nbsp;· {{ b.nombre }}</option>{% endfor %}
+            {% endfor %}
+          </optgroup>
+          {% endfor %}
+        </select>
+      </label>
       <label>Dorm. <input type="number" id="f-dorm-min" class="input-corto" min="0" placeholder="desde"> a <input type="number" id="f-dorm-max" class="input-corto" min="0" placeholder="hasta"></label>
       <label>Baños <input type="number" id="f-banos-min" class="input-corto" min="0" placeholder="desde"> a <input type="number" id="f-banos-max" class="input-corto" min="0" placeholder="hasta"></label>
       <button id="btn-filtrar-historial">Filtrar</button>
+      <span id="hist-contador" class="fr-contador"></span>
     </div>
-    <table id="tabla-historial">
+    <div class="tabla-scroll"><table id="tabla-historial">
       <thead>
-        <tr><th data-key="fuente">Fuente</th><th data-key="id_externo">Ref.</th><th data-key="tipo">Tipo</th><th data-key="zona">Zona</th><th data-key="precio_gs">Precio Gs.</th><th data-key="dormitorios">Dorm/Baños</th><th data-key="lote">Lote</th><th data-key="estado">Estado</th><th data-key="actualizado">Actualizado</th><th data-key="captador_nombre">Captador</th><th>Publicación</th><th>Acciones</th></tr>
+        <tr><th data-key="fuente">Fuente</th><th data-key="id_externo">Ref.</th><th data-key="tipo">Tipo</th><th data-key="zona">Zona</th><th data-key="precio_gs">Precio Gs.</th><th data-key="dormitorios">Dorm/Baños</th><th data-key="lote">Lote</th><th data-key="estado">Estado</th><th data-key="actualizado">Actualizado</th><th data-key="captador_nombre">Captador</th><th>Publicación</th></tr>
       </thead>
       <tbody></tbody>
-    </table>
+    </table></div>
   </section>
 
   <section id="tab-captacion" class="tab">
@@ -223,13 +318,169 @@
       <button type="button" id="btn-cap-csv">Descargar CSV (Excel)</button>
       <span id="cap-contador" class="fr-contador"></span>
     </div>
-    <table id="tabla-captacion">
+    <div class="tabla-scroll"><table id="tabla-captacion">
       <thead>
         <tr><th data-key="nombre">Nombre</th><th data-key="rubro">Rubro</th><th data-key="zona">Zona</th><th data-key="direccion">Dirección</th><th data-key="telefono">Teléfono</th><th>Web</th><th data-key="rating">Rating</th><th>Maps</th><th data-key="estado">Estado</th><th>Nota</th><th>Acciones</th></tr>
       </thead>
       <tbody></tbody>
-    </table>
+    </table></div>
   </section>
+
+  <section id="tab-bandeja" class="tab">
+    <div class="ban-barra">
+      <input type="search" id="ban-buscar" placeholder="Buscar nombre, Ref., captador...">
+      <div class="ban-filtros" role="group" aria-label="Filtrar conversaciones">
+        <button type="button" class="ban-f activo" data-f="todos">Todas</button>
+        <button type="button" class="ban-f" data-f="pendiente">Sin responder</button>
+        <button type="button" class="ban-f" data-f="revision">Para revisar</button>
+        <button type="button" class="ban-f" data-f="captador">Con captador</button>
+        <button type="button" class="ban-f" data-f="whatsapp">WhatsApp</button>
+        <button type="button" class="ban-f" data-f="messenger">Messenger</button>
+      </div>
+      <label><input type="checkbox" id="ban-cerrados"> Cerrados</label>
+      <span id="ban-contador" class="fr-contador"></span>
+    </div>
+    <p class="ban-ayuda">Copia de las conversaciones que registra el barrido (hasta 30 min de demora). Lo que escribas acá abre WhatsApp con el texto y queda anotado en el caso.</p>
+    <div class="ban-layout">
+      <ul id="ban-lista" class="ban-lista" aria-label="Conversaciones"></ul>
+      <div id="ban-chat" class="ban-chat">
+        <p class="ban-vacio">Elegí una conversación.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="tab-seguimiento" class="tab">
+    <div class="seg-barra">
+      <button type="button" id="btn-nuevo-caso">+ Nuevo caso</button>
+      <input type="search" id="seg-buscar" placeholder="Buscar cliente, Ref., captador...">
+      <label><input type="checkbox" id="seg-cerrados"> Ver cerrados y descartados</label>
+      <button type="button" id="btn-importar-leads" class="btn-sec" title="Trae los leads de base\leads.csv (no duplica si ya los importaste)">Importar leads.csv</button>
+      <span id="seg-contador" class="fr-contador"></span>
+    </div>
+    <div id="estado-seg"></div>
+
+    <div id="seg-pendientes" class="seg-pendientes"></div>
+
+    <div id="seg-tablero" class="seg-tablero"></div>
+  </section>
+
+  <!-- Ficha del caso -->
+  <dialog id="dlg-caso" class="dlg">
+    <div class="dlg__cab">
+      <div>
+        <span class="dlg__eyebrow" id="caso-sub"></span>
+        <h3 id="caso-titulo"></h3>
+      </div>
+      <label class="caso-etapa">Etapa <select id="caso-etapa"></select></label>
+      <button type="button" class="dlg__cerrar" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <div id="caso-alerta"></div>
+    <div class="dlg__cuerpo">
+      <form id="form-caso" class="caso-datos">
+        <fieldset>
+          <legend>Cliente</legend>
+          <label>Nombre <input type="text" name="cliente_nombre" required></label>
+          <label>WhatsApp <input type="tel" name="cliente_wa" placeholder="09xx xxx xxx"></label>
+          <label>Escribió por
+            <select name="canal"><option value="messenger">Messenger</option><option value="whatsapp">WhatsApp</option><option value="otro">Otro</option></select>
+          </label>
+        </fieldset>
+        <fieldset class="caso-busca">
+          <legend>Qué busca</legend>
+          <label>Operación
+            <select name="busca_operacion"><option value="">—</option><option value="alquiler">Alquilar</option><option value="venta">Comprar</option></select>
+          </label>
+          <label>Tipo
+            <select name="busca_tipo"><option value="">Cualquiera</option><option>Casa</option><option>Casa adosada</option><option>Apartamento o piso</option><option>Terreno</option><option>Local comercial</option><option>Oficina</option><option>Galpón / Depósito</option></select>
+          </label>
+          <label>Zonas / barrios <input type="text" name="busca_zonas" placeholder="ej. San Vicente, Villa Morra, Luque"></label>
+          <label>Presupuesto desde (Gs.) <input type="number" name="busca_precio_min" min="0" step="100000"></label>
+          <label>hasta (Gs.) <input type="number" name="busca_precio_max" min="0" step="100000"></label>
+          <label>Dormitorios mínimo <input type="number" name="busca_dorm_min" min="0" max="20"></label>
+          <label>Uso
+            <select name="busca_uso"><option value="">—</option><option value="vivir">Para vivir</option><option value="invertir">Para invertir</option></select>
+          </label>
+        </fieldset>
+        <fieldset>
+          <legend>Propiedad</legend>
+          <label>Ref. <input type="text" name="ref" placeholder="ej. 55535"></label>
+          <label>Descripción <input type="text" name="propiedad"></label>
+          <div id="caso-info-ref" class="info-ref"></div>
+        </fieldset>
+        <fieldset>
+          <legend>Captador</legend>
+          <label>Nombre <input type="text" name="captador_nombre"></label>
+          <label>WhatsApp <input type="tel" name="captador_wa"></label>
+        </fieldset>
+        <fieldset>
+          <legend>Visita y notas</legend>
+          <label>Visita <input type="datetime-local" name="visita_en"></label>
+          <label>Notas <textarea name="nota" rows="3"></textarea></label>
+        </fieldset>
+        <button type="submit">Guardar datos</button>
+      </form>
+
+      <div class="caso-flujo">
+        <section class="caso-opciones" aria-labelledby="opc-titulo">
+          <div class="opc-cab">
+            <h4 id="opc-titulo">Opciones para este cliente</h4>
+            <button type="button" class="btn-chico" id="btn-opciones">Buscar 3 opciones</button>
+            <button type="button" class="btn-sec btn-chico" id="btn-opciones-fuentes" title="Mini-barrido en vivo en RE/MAX, Infocasas y Century21 con lo que busca (tarda unos minutos)">Buscar también en las fuentes</button>
+          </div>
+          <div id="opc-resultado"><p class="cons-vacio">Guardá "Qué busca" y tocá Buscar. Solo se ofrece lo verificado en vivo.</p></div>
+        </section>
+        <div class="caso-acciones">
+          <span class="mini-titulo">Mensajes listos</span>
+          <div id="caso-botones"></div>
+          <div id="caso-preview" class="caso-preview" hidden>
+            <div class="caso-preview__cab"><strong id="prev-label"></strong> <span id="prev-destino"></span></div>
+            <textarea id="prev-texto" rows="6"></textarea>
+            <div id="prev-aviso"></div>
+            <div class="caso-preview__botones">
+              <button type="button" id="prev-enviar"></button>
+              <button type="button" id="prev-cancelar" class="btn-sec">Cancelar</button>
+            </div>
+          </div>
+        </div>
+
+        <span class="mini-titulo">Conversación</span>
+        <div id="caso-timeline" class="timeline"></div>
+
+        <form id="form-evento" class="form-evento">
+          <div class="quien-selector" role="radiogroup" aria-label="Quién lo dijo">
+            <label><input type="radio" name="quien" value="cliente" checked><span>Cliente</span></label>
+            <label><input type="radio" name="quien" value="captador"><span>Captador</span></label>
+            <label><input type="radio" name="quien" value="pablo"><span>Yo</span></label>
+            <label><input type="radio" name="quien" value="nota"><span>Nota interna</span></label>
+          </div>
+          <textarea id="evento-texto" rows="2" placeholder="Pegá acá lo que te respondieron (o anotá algo)..."></textarea>
+          <button type="submit">Agregar</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <!-- Nuevo caso -->
+  <dialog id="dlg-nuevo" class="dlg dlg--chico">
+    <div class="dlg__cab">
+      <div><span class="dlg__eyebrow">Seguimiento</span><h3>Nuevo caso</h3></div>
+      <button type="button" class="dlg__cerrar" data-cerrar aria-label="Cerrar">✕</button>
+    </div>
+    <form id="form-nuevo" class="form-nuevo">
+      <label>Nombre del cliente <input type="text" name="cliente_nombre" required></label>
+      <label>Escribió por
+        <select name="canal"><option value="messenger">Messenger</option><option value="whatsapp">WhatsApp</option><option value="otro">Otro</option></select>
+      </label>
+      <label>WhatsApp del cliente (si ya lo dio) <input type="tel" name="cliente_wa" placeholder="09xx xxx xxx"></label>
+      <label>Ref. de la propiedad <input type="text" name="ref" id="nuevo-ref" placeholder="ej. 55535 — completa solo captador y descripción"></label>
+      <div id="nuevo-info-ref" class="info-ref"></div>
+      <label>Descripción de la propiedad <input type="text" name="propiedad"></label>
+      <label>Captador <input type="text" name="captador_nombre"></label>
+      <label>WhatsApp del captador <input type="tel" name="captador_wa"></label>
+      <label>Qué escribió el cliente <textarea name="mensaje" rows="2" placeholder="ej. ¿Sigue disponible?"></textarea></label>
+      <button type="submit">Crear caso</button>
+    </form>
+  </dialog>
 
   <section id="tab-config" class="tab">
     <form id="form-config">
@@ -242,14 +493,108 @@
       <label>Regla "precio más alto" — multiplicador mínimo <input type="number" step="0.01" name="rango_min_mult"></label>
       <label>Regla "precio más alto" — multiplicador máximo <input type="number" step="0.01" name="rango_max_mult"></label>
       <label>API key de Google Maps (Places API New) <input type="password" name="google_maps_key" autocomplete="off" placeholder="AIza..."></label>
+      <label>Captadores a consultar por día (cuida tu WhatsApp personal) <input type="number" name="tope_captadores_dia" min="1"></label>
+      <label>Mensaje de consulta de disponibilidad ({nombre} y {lista} se reemplazan solos)
+        <textarea name="msg_consulta_captador" rows="4"></textarea></label>
       <label>Mensaje de WhatsApp para captación ({nombre} y {zona} se reemplazan solos)
         <textarea name="msg_captacion" rows="3"></textarea></label>
       <button type="submit">Guardar</button>
     </form>
     <div id="estado-config"></div>
   </section>
+
+  <section id="tab-emp-buscar" class="tab">
+    <div id="emp-links" class="emp-links emp-links--top"></div>
+    <form id="form-emp">
+      <fieldset>
+        <legend>Dónde buscar</legend>
+        <div class="emp-modos">
+          <label class="emp-modo"><input type="radio" name="emp-modo" value="remoto" checked><strong>Remoto · todo el mundo</strong><small>7 portales especializados en trabajo remoto</small></label>
+          <label class="emp-modo"><input type="radio" name="emp-modo" value="vaca_muerta"><strong>Vaca Muerta · Neuquén</strong><small>Computrabajo, Bumeran, ZonaJobs, LinkedIn, Indeed y Glassdoor</small></label>
+          <label class="emp-modo"><input type="radio" name="emp-modo" value="freelance"><strong>Freelance · proyectos</strong><small>Workana y Freelancer.com: trabajos por encargo, una búsqueda por palabra clave</small></label>
+        </div>
+      </fieldset>
+      <fieldset>
+        <legend>Qué buscar</legend>
+        <label>Palabras clave (separá con coma; vacío = todo) <input type="text" id="emp-consulta" placeholder="ej. python, marketing, copywriter"></label>
+        <label>Excluir <input type="text" id="emp-excluir" placeholder="ej. senior, ruby"></label>
+        <label>Publicados en los últimos
+          <select id="emp-dias"><option value="0">Sin límite</option><option value="3">3 días</option><option value="7">7 días</option><option value="14" selected>14 días</option><option value="30">30 días</option></select>
+        </label>
+        <div class="emp-filtros">
+          <label>Modalidad
+            <select id="emp-modalidad"><option value="">Cualquiera</option><option value="remoto">Remoto total</option><option value="hibrido">Híbrido</option><option value="presencial">Presencial</option></select>
+          </label>
+          <label>Jornada
+            <select id="emp-jornada"><option value="">Cualquiera</option><option value="part">Part-time</option><option value="full">Full-time</option></select>
+          </label>
+          <label>Idioma del aviso
+            <select id="emp-idioma"><option value="">Cualquiera</option><option value="es">Español</option><option value="en">Inglés</option></select>
+          </label>
+        </div>
+        <div class="emp-checks">
+          <label class="solo-remoto-emp"><input type="checkbox" id="emp-latam" checked> Abiertos desde Paraguay/LatAm (worldwide, anywhere, latam…)</label>
+          <label><input type="checkbox" id="emp-salario"> Solo con salario publicado</label>
+          <label><input type="checkbox" id="emp-descartados"> Mostrar también los descartados</label>
+        </div>
+      </fieldset>
+      <fieldset id="emp-fs-fuentes">
+        <legend>Fuentes del barrido</legend>
+        <div class="fuentes" id="emp-fuentes"></div>
+        <small>Las tarjetas con candado usan el navegador de la herramienta con tu sesión: tocá «Iniciar sesión» una vez, logueate en la ventana de Chrome que se abre y cerrala. Se guarda para los próximos barridos.</small>
+      </fieldset>
+      <button type="submit" id="btn-emp-buscar">Buscar empleos</button>
+    </form>
+    <div id="emp-estado"></div>
+    <div class="tabla-scroll"><table id="tabla-emp">
+      <thead><tr><th>Puesto</th><th>Empresa</th><th>Ubicación</th><th>Salario</th><th>Fuente</th><th>Publicado</th><th>Acciones</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section id="tab-emp-guardados" class="tab">
+    <div class="filtros">
+      <label>Estado:
+        <select id="emp-g-estado">
+          <option value="">Todos (menos nuevos)</option>
+          <option value="interesa">Me interesa</option>
+          <option value="postulado">Postulado</option>
+          <option value="entrevista">Entrevista</option>
+          <option value="oferta">Oferta</option>
+          <option value="descartado">Descartado</option>
+        </select>
+      </label>
+      <span id="emp-g-contador" class="fr-contador"></span>
+    </div>
+    <div class="tabla-scroll"><table id="tabla-emp-g">
+      <thead><tr><th>Puesto</th><th>Empresa</th><th>Ubicación</th><th>Fuente</th><th>Estado</th><th>Nota</th></tr></thead>
+      <tbody></tbody>
+    </table></div>
+  </section>
+
+  <section id="tab-ing-plan" class="tab">
+    <p class="ing-intro">Los 6 prompts del video «6 prompts de IA para descubrir tus habilidades ocultas», en orden. Completá tu perfil una vez; cada paso arma el prompt listo para copiar y pegar en Claude, ChatGPT o la IA que uses. Pegá abajo lo que te responda y se guarda: los pasos siguientes lo usan como contexto.</p>
+    <fieldset class="ing-perfil">
+      <legend>Tu perfil</legend>
+      <label>Trayectoria profesional (puestos, años, tareas, logros, herramientas que usás)
+        <textarea id="ing-trayectoria" rows="5" placeholder="ej. Programador autodidacta, 3 años con Python y Flask, automatizaciones con IA, marketing digital..."></textarea></label>
+      <div class="ing-fila">
+        <label>Salario / ingreso actual <input type="text" id="ing-salario" placeholder="ej. USD 400/mes o sin empleo"></label>
+        <label>Meta de ingresos <input type="text" id="ing-meta" placeholder="ej. USD 1.500/mes"></label>
+        <label>Horas por semana <input type="text" id="ing-horas" placeholder="ej. 20"></label>
+        <label>Plazo <input type="text" id="ing-plazo" placeholder="ej. 6 meses" value="6 meses"></label>
+      </div>
+      <small id="ing-guardado"></small>
+    </fieldset>
+    <div id="ing-pasos"></div>
+  </section>
 </main>
 
-<script src="/static/app.js"></script>
+<script src="/static/app.js?v=7"></script>
+<script src="/static/seguimiento.js?v=2"></script>
+<script src="/static/consultas.js?v=2"></script>
+<script src="/static/bandeja.js?v=2"></script>
+<script src="/static/empleos.js?v=5"></script>
+<script src="/static/ingresos.js?v=1"></script>
 </body>
 </html>

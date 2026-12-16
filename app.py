@@ -2,18 +2,23 @@ import io
 import json
 import os
 import re
+import threading
 import zipfile
 
 from flask import Flask, Response, jsonify, render_template, request, send_file
 
 from config import FOTOS_DIR, PUBLICACIONES_DIR
 import db
-from comun import historial, texto, zonas, dedupe, telefono, enlaces, tipos, captacion, maps
+from comun import historial, texto, zonas, dedupe, telefono, enlaces, tipos, captacion, maps, seguimiento, verificacion, consultas, opciones, reverificar
 from comun.precios import convertir_a_gs
 from comun.fotos import descargar_fotos
 from scrapers import century21, remax, infocasas, clasipar
 
 app = Flask(__name__)
+from empleos.rutas import bp as empleos_bp
+app.register_blueprint(empleos_bp)
+from ingresos.rutas import bp as ingresos_bp
+app.register_blueprint(ingresos_bp)
 
 SCRAPERS = {
     "century21": century21,
@@ -24,6 +29,7 @@ SCRAPERS = {
 
 
 _migrado = False
+_lock_migrar = threading.Lock()
 
 # El lote termina siendo nombre de carpeta y de ZIP: nada de "..", barras ni espacios raros.
 _LOTE_VALIDO = re.compile(r"^[A-Za-z0-9_-]{1,60}$")
@@ -50,8 +56,15 @@ def _asegurar_db():
     if not os.path.exists(db.DB_PATH):
         db.init_db()
     if not _migrado:
-        db.migrar()
-        _migrado = True
+        with _lock_migrar:  # al cargar la página llegan varias consultas juntas: migrar una sola vez
+            if not _migrado:
+                db.migrar()
+                _migrado = True
+                # Re-verificación diaria de lo publicado (Fase 0): en segundo plano, si pasaron 24 h.
+                try:
+                    reverificar.lanzar()
+                except Exception:
+                    pass
 
 
 @app.route("/")
@@ -60,7 +73,6 @@ def index():
         "index.html",
         grupos_zona=zonas.grupos_con_zonas(),
         tipos_disponibles=tipos.TIPOS_DISPONIBLES,
-        zonas_historial=historial.zonas_usadas(),
         rubros_captacion=captacion.RUBROS_SUGERIDOS,
     )
 
@@ -104,17 +116,22 @@ def api_barrido():
         return (_en_rango(item.get("dormitorios"), dorm_min, dorm_max)
                 and _en_rango(item.get("banos"), banos_min, banos_max))
 
-    zona_ok = lambda estado, municipio: zonas.zona_permitida(estado, municipio, zonas_sel)
+    # zonas_sel mezcla zonas enteras ('luque') y barrios ('asuncion:villa_morra').
+    zona_ok = lambda estado, municipio, parcial=False: zonas.zona_permitida(estado, municipio, zonas_sel, parcial=parcial)
     excluir_fn = historial.ya_registrada
 
     todas = []
     errores = []
+    descartes = {}
     total_visto = 0
     for f in fuentes:
         try:
-            resultados, visto, _omitidos = SCRAPERS[f].buscar(
+            resultados, visto, omitidos = SCRAPERS[f].buscar(
                 operacion, zona_ok, cfg, excluir_fn, limite=cantidad * 2, filtro_fn=filtro_ambientes
             )
+            for _id, motivo in omitidos:
+                clave = f"{f}: {str(motivo).split('(')[0].strip()}"
+                descartes[clave] = descartes.get(clave, 0) + 1
             todas.extend(resultados)
             total_visto += visto
         except Exception as e:
@@ -144,7 +161,9 @@ def api_barrido():
     # misma propiedad real desde otro portal, no vuelve a aparecer como candidata nueva; con
     # "Solo nuevas, nunca vistas" tildado, también se excluyen las que quedaron sin acción.
     vistas_previas = historial.listar()
+    antes_hist = len(finales)
     finales = [c for c in finales if not dedupe.es_duplicado_de_historial(c, vistas_previas, incluir_nuevas=solo_nuevas_sin_ver)]
+    dup_historial = antes_hist - len(finales)
 
     finales.sort(key=lambda c: (zonas.zona_prioridad(c.get("estado_depto"), c.get("municipio")), -c["fotos_count"]))
     finales = finales[:cantidad]
@@ -188,6 +207,7 @@ def api_barrido():
         "candidatas": candidatas,
         "total_encontradas": len(candidatas),
         "total_visto": total_visto,
+        "descartes": {**descartes, **({"ya gestionadas en otro portal": dup_historial} if dup_historial else {})},
         "lote_sugerido": historial.siguiente_nombre_lote(),
         "errores": errores,
     })
@@ -208,11 +228,37 @@ def api_generar():
     wa = (vendedor_body.get("wa") or "").strip() or cfg["wa"]
 
     generadas = []
+    # Re-chequeo EN VIVO contra la fuente justo antes de generar (15/11/2026): se colaban fichas
+    # canceladas/reservadas/alquiladas y datos viejos de precio o dormitorios. RE/MAX se consulta
+    # en bloque; las demás fuentes ficha por ficha (comun.verificacion.revalidar).
+    ids_remax = []
+    for pid in ids:
+        p0 = historial.obtener(pid)
+        if p0 and p0["fuente"] == "remax":
+            ids_remax.append(p0["id_externo"])
+    try:
+        vivos_remax = remax.verificar_en_vivo(ids_remax) if ids_remax else {}
+    except Exception as e:
+        vivos_remax = {"__error__": str(e)}
     errores = []
     for pid in ids:
         prop = historial.obtener(pid)
         if not prop:
             errores.append({"id": pid, "motivo": "no encontrada en el historial"})
+            continue
+        # Fase 0 (15/11/2026): solo se genera lo que el captador confirmó (salvo forzar).
+        if not body.get("forzar"):
+            motivo = consultas.motivo_no_generar(prop)
+            if motivo:
+                errores.append({"id": pid, "id_externo": prop["id_externo"], "motivo": motivo})
+                continue
+        descartar, problema = verificacion.revalidar(prop, vivos_remax if prop["fuente"] == "remax" else None)
+        if descartar:
+            historial.marcar_estado(pid, "descartada")
+            errores.append({"id": pid, "id_externo": prop["id_externo"], "motivo": f"{problema} -- descartada, no se generó"})
+            continue
+        if problema:
+            errores.append({"id": pid, "id_externo": prop["id_externo"], "motivo": problema})
             continue
         if enlaces.link_vivo(prop["link"]) is False:
             errores.append({
@@ -261,6 +307,49 @@ def api_generar():
 
     return jsonify({"generadas": generadas, "errores": errores, "lote": lote,
                     "vendedor": {"firma": firma, "wa": wa}})
+
+
+@app.route("/api/reverificar", methods=["GET", "POST"])
+def api_reverificar():
+    if request.method == "POST":
+        return jsonify(reverificar.lanzar(forzar=True))
+    return jsonify({**reverificar.ESTADO, "ultima": db.get_config().get("ultima_reverificacion")})
+
+
+# ---------- Consultas a captadores (Fase 0) ----------
+@app.route("/api/consultas/preparar", methods=["POST"])
+def api_consultas_preparar():
+    ids = [int(i) for i in ((request.get_json(force=True) or {}).get("ids") or [])]
+    if not ids:
+        return jsonify({"error": "Elegí al menos una candidata."}), 400
+    return jsonify(consultas.preparar(ids))
+
+
+@app.route("/api/consultas/enviada", methods=["POST"])
+def api_consultas_enviada():
+    ids = [int(i) for i in ((request.get_json(force=True) or {}).get("ids") or [])]
+    if not ids:
+        return jsonify({"error": "sin ids"}), 400
+    consultas.marcar_enviada(ids)
+    return jsonify({"ok": True, "consultados_hoy": consultas.captadores_consultados_hoy()})
+
+
+@app.route("/api/consultas", methods=["GET"])
+def api_consultas_listar():
+    return jsonify(consultas.listar_pendientes())
+
+
+@app.route("/api/propiedades/<int:pid>/respuesta", methods=["POST"])
+def api_respuesta_captador(pid):
+    body = request.get_json(force=True) or {}
+    if "disponible" not in body:
+        return jsonify({"error": "falta 'disponible' (true/false)"}), 400
+    try:
+        p = consultas.registrar_respuesta(pid, bool(body["disponible"]), body.get("nota") or "")
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 404
+    p.pop("datos_json", None)
+    return jsonify(p)
 
 
 @app.route("/api/lote/<lote>.zip", methods=["GET"])
@@ -434,6 +523,172 @@ def api_guardar_telefono(pid):
         "tel_captador": tel or None,
         "link_whatsapp_captador": telefono.link_whatsapp(tel, prop["id_externo"]),
     })
+
+
+# ---------- Seguimiento de clientes ----------
+# También los usa el agente lead-sweep (curl a 127.0.0.1:5000) para anotar lo que ve en los chats.
+def _error(e):
+    codigo = 404 if isinstance(e, LookupError) else 400
+    return jsonify({"error": str(e).strip("'\"")}), codigo
+
+
+@app.route("/api/seguimiento/meta", methods=["GET"])
+def api_seg_meta():
+    return jsonify({
+        "etapas": [{"clave": c, "label": l} for c, l, _, _ in seguimiento.ETAPAS],
+        "acciones": {k: {"label": a["label"], "destino": a["destino"]} for k, a in seguimiento.ACCIONES.items()},
+    })
+
+
+@app.route("/api/casos", methods=["GET"])
+def api_casos_listar():
+    return jsonify(seguimiento.listar(
+        incluir_cerrados=request.args.get("todos") == "1",
+        wa=request.args.get("wa") or None,
+        q=(request.args.get("q") or "").strip() or None,
+    ))
+
+
+@app.route("/api/bandeja", methods=["GET"])
+def api_bandeja():
+    return jsonify(seguimiento.bandeja(incluir_cerrados=request.args.get("todos") == "1"))
+
+
+@app.route("/api/casos", methods=["POST"])
+def api_casos_crear():
+    body = request.get_json(force=True) or {}
+    try:
+        cid = seguimiento.crear(body, origen=body.get("origen") or "manual")
+    except (ValueError, LookupError) as e:
+        return _error(e)
+    return jsonify(seguimiento.obtener(cid))
+
+
+@app.route("/api/casos/<int:cid>", methods=["GET"])
+def api_caso(cid):
+    caso = seguimiento.obtener(cid)
+    return jsonify(caso) if caso else (jsonify({"error": "Caso no encontrado."}), 404)
+
+
+@app.route("/api/casos/<int:cid>", methods=["POST"])
+def api_caso_actualizar(cid):
+    body = request.get_json(force=True) or {}
+    try:
+        seguimiento.actualizar(cid, body, quien=body.get("quien") or "pablo")
+    except (ValueError, LookupError) as e:
+        return _error(e)
+    return jsonify(seguimiento.obtener(cid))
+
+
+@app.route("/api/casos/<int:cid>/opciones", methods=["GET"])
+def api_caso_opciones(cid):
+    """Hasta 3 propiedades activas (verificadas en vivo) que coinciden con lo que busca el cliente."""
+    caso = seguimiento.obtener(cid)
+    if not caso:
+        return jsonify({"error": "Caso no encontrado."}), 404
+    try:
+        n = int(request.args.get("n") or 3)
+        res = opciones.buscar(caso, n=n)
+        res["busqueda_fuentes"] = _BUSQUEDAS_FUENTES.get(cid)
+        return jsonify(res)
+    except ValueError as e:
+        return jsonify({"error": str(e)}), 400
+
+
+# Búsqueda en vivo en las fuentes, en segundo plano (Infocasas y Century21 tardan minutos).
+_BUSQUEDAS_FUENTES = {}
+
+
+@app.route("/api/casos/<int:cid>/opciones/buscar-fuentes", methods=["POST"])
+def api_caso_buscar_fuentes(cid):
+    import threading
+    from datetime import datetime
+    caso = seguimiento.obtener(cid)
+    if not caso:
+        return jsonify({"error": "Caso no encontrado."}), 404
+    actual = _BUSQUEDAS_FUENTES.get(cid)
+    if actual and actual["estado"] == "buscando":
+        return jsonify(actual)
+    estado = {"estado": "buscando", "inicio": datetime.now().isoformat(timespec="seconds"),
+              "fuentes": {}, "nuevas": 0}
+    _BUSQUEDAS_FUENTES[cid] = estado
+
+    def trabajo():
+        for f in ("remax", "infocasas", "century21"):
+            estado["fuentes"][f] = "buscando"
+            try:
+                nuevas, errores = opciones.buscar_en_fuentes(caso, fuentes=(f,))
+                estado["nuevas"] += nuevas
+                estado["fuentes"][f] = f"{nuevas} nuevas" + (f" ({'; '.join(errores)})" if errores else "")
+            except Exception as e:
+                estado["fuentes"][f] = f"error: {e}"
+        estado["estado"] = "listo"
+        estado["fin"] = datetime.now().isoformat(timespec="seconds")
+        seguimiento.agregar_evento(cid, "sistema", f"Búsqueda en fuentes terminada: {estado['nuevas']} propiedades nuevas que coinciden "
+                                   f"({', '.join(f'{k}: {v}' for k, v in estado['fuentes'].items())}).", tipo="nota")
+
+    threading.Thread(target=trabajo, daemon=True).start()
+    return jsonify(estado)
+
+
+@app.route("/api/casos/<int:cid>/opciones/ofrecidas", methods=["POST"])
+def api_caso_opciones_ofrecidas(cid):
+    """Registra que se le ofrecieron estas Refs (no se le vuelven a ofrecer)."""
+    body = request.get_json(force=True) or {}
+    refs = [str(r).strip() for r in (body.get("refs") or []) if str(r).strip()]
+    caso = seguimiento.obtener(cid)
+    if not caso or not refs:
+        return jsonify({"error": "Caso o refs faltantes."}), 400
+    previas = [r for r in (caso.get("opciones_ofrecidas") or "").split(",") if r.strip()]
+    seguimiento.actualizar(cid, {"opciones_ofrecidas": ",".join(dict.fromkeys(previas + refs))},
+                           quien=body.get("quien") or "pablo")
+    seguimiento.agregar_evento(cid, body.get("quien") or "pablo",
+                               body.get("texto") or ("Opciones ofrecidas: Ref. " + ", ".join(refs)))
+    return jsonify(seguimiento.obtener(cid))
+
+
+@app.route("/api/casos/<int:cid>/eventos", methods=["POST"])
+def api_caso_evento(cid):
+    body = request.get_json(force=True) or {}
+    try:
+        seguimiento.agregar_evento(cid, body.get("quien") or "pablo", body.get("texto"),
+                                   body.get("tipo") or "mensaje", body.get("fecha") or None)
+    except (ValueError, LookupError) as e:
+        return _error(e)
+    return jsonify(seguimiento.obtener(cid))
+
+
+@app.route("/api/casos/<int:cid>/accion/<accion>", methods=["GET"])
+def api_caso_accion_preparar(cid, accion):
+    caso = seguimiento.obtener(cid)
+    if not caso:
+        return jsonify({"error": "Caso no encontrado."}), 404
+    try:
+        return jsonify(seguimiento.preparar_accion(caso, accion))
+    except ValueError as e:
+        return _error(e)
+
+
+@app.route("/api/casos/<int:cid>/accion/<accion>", methods=["POST"])
+def api_caso_accion_registrar(cid, accion):
+    try:
+        texto = (request.get_json(silent=True) or {}).get("texto")
+        return jsonify(seguimiento.registrar_accion(cid, accion, texto))
+    except (ValueError, LookupError) as e:
+        return _error(e)
+
+
+@app.route("/api/ref/<path:ref>", methods=["GET"])
+def api_buscar_ref(ref):
+    return jsonify(seguimiento.buscar_ref(ref))
+
+
+@app.route("/api/casos/importar-leads", methods=["POST"])
+def api_importar_leads():
+    try:
+        return jsonify(seguimiento.importar_leads_csv())
+    except LookupError as e:
+        return _error(e)
 
 
 if __name__ == "__main__":
