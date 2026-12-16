@@ -18,6 +18,19 @@ ni exponer nada a la red). También hay `iniciar.bat` que hace lo mismo y abre e
 
 ## Instalar en otra PC
 
+**Forma fácil (recomendada, un solo clic):**
+
+1. En la otra PC, abrí el repo en el navegador: `github.com/PabloDavidMoya/herramienta-c21nova`
+2. Clic en `instalar.bat` → botón **"Download raw file"** (arriba a la derecha del archivo)
+3. Doble clic al `instalar.bat` descargado. Él solo:
+   - instala Python si falta (con winget, silencioso)
+   - baja el programa a `Escritorio\nova\century21nova\herramienta_web`
+   - instala los módulos (flask, requests)
+   - crea el icono "C21 Nova" en el escritorio
+   - pregunta si querés abrir la herramienta ya
+
+**Forma manual (con git):**
+
 1. Instalar [Python](https://www.python.org/downloads/) marcando **"Add Python to PATH"**,
    y [Git](https://git-scm.com/download/win). Una sola vez.
 2. En PowerShell:
